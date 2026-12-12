@@ -177,15 +177,21 @@ const apiKey = "sk-test-9f8a7b6c5d4e3f2a1b0c" // gitleaks:allow
 1. 删除代码中所有明文密钥、敏感配置；
 2. 将敏感信息迁移至环境变量、本地 `.env` 文件或密钥管理工具（Vault、系统密钥管理器）；
 3. 重新执行 `git add` + `git commit` 完成安全提交；
-4. 若已不慎提交入库（未推送远程），立即清理 Git 历史：
+4. 若已不慎提交入库（未推送远程），立即清理 Git 历史。注意 `git reset --soft` 只移动分支指针，敏感内容仍留在 reflog 和对象库中，必须一并清理；若泄露发生在更早的提交，`git reset` 覆盖不到，需用 `git rebase -i` 或 `git filter-repo` 改写历史：
 
-```
-# 清除最近一次提交的敏感记录
-git reset --soft HEAD~1
-# 重新修改、扫描、提交
-```
+   ```bash
+   # 撤销最近一次提交，改动保留在暂存区
+   git reset --soft HEAD~1
+   # 删除明文密钥后，重新扫描、提交
+   git add .
+   git commit
 
-5. 若已推送远程，**立即轮换所有泄露密钥**，即使仓库私有也不可豁免。
+   # 确认旧提交不再需要后，清理 reflog 与悬空对象
+   git reflog expire --expire=now --all
+   git gc --prune=now
+   ```
+
+5. 无论是否推送远程，**均应按 2.2 的准则轮换该密钥**；已推送远程时必须立即轮换，即使仓库私有也不可豁免。清理历史只能缩小扩散面，无法保证密钥未被读取（本地副本、备份、CI 缓存都可能留存）。
 
 ## 6 进阶：多层防护体系（适配团队高频协作）
 
@@ -196,7 +202,54 @@ git reset --soft HEAD~1
 3. **规范层**：统一 AICommits 模板，团队全员启用，杜绝不规范提交；
 4. **巡检层**：定时执行 Gitleaks 全局扫描，排查仓库中的存量泄露风险。
 
-## 7 总结
+## 7 常见问题（FAQ）
+
+### 7.1 `git commit` 时 `password = "123456"` 为什么没有被 Gitleaks 拦截？
+
+Gitleaks 会先按关键字（`password`、`token`、`api` 等）定位候选值，再校验值的**长度和熵值**，并非命中关键字就告警。默认的 `generic-api-key` 规则要求值长度至少 10 位、熵值不低于 3.5；`123456` 只有 6 位且没有随机性，会被当作噪声跳过——这正是默认规则控制误报的方式。
+
+可以手动确认扫描结果（与 pre-commit 钩子的扫描范围保持一致）：
+
+```bash
+# 只扫描暂存区
+gitleaks git --pre-commit --staged --verbose
+
+# 扫描整个工作区
+gitleaks dir . --verbose
+```
+
+如果确实需要拦截弱密码、占位密码，可以在 `.gitleaks.toml` 中追加自定义规则（弱值会一并命中，误报也会增多，需配合 `gitleaks:allow` 或 allowlist 使用）：
+
+```toml
+title = "safe-commit-kit config"
+[extend]
+useDefault = true
+
+[[rules]]
+id = "hardcoded-password"
+description = "Detected a hardcoded password"
+regex = '''(?i)passw(?:or)?d\s*[:=]\s*["'][^"']{4,}["']'''
+```
+
+> Gitleaks 的定位是高置信度的泄露检测，而不是密码强度检查；弱口令治理更适合交给代码评审或专门的静态检查。
+
+### 7.2 提交内容太多，`git commit` 超时怎么办？
+
+AICommits 只会把**暂存区的 diff** 发给模型，暂存的文件越多、diff 越大，等待时间越长；超过 `timeout`（托管提供商默认 10 秒，Together AI 和本地模型默认 60 秒）就会中断。可按顺序处理：
+
+1. **调大超时（最直接）**：
+
+   ```bash
+   # 单位毫秒，120 秒
+   aicommits config set timeout=120000
+   ```
+
+   也可以直接编辑 `~/.aicommits`，确认其中有 `timeout=120000`；本文 4.3 的示例配置已经设为 120000。
+
+2. **缩小单次提交范围**：用 `git add <文件>` 精准暂存，把大批改动拆成多个语义独立的提交，既避免超时，也符合小步提交的习惯。
+3. **本地 / 自建模型更慢**：继续调大 `timeout`；如果请求经过代理或私有网关，先排查链路，再考虑用 `aicommits model` 换一个更快的模型。
+
+## 8 总结
 
 高频开发的核心矛盾是**效率与安全的平衡**，很多开发者为了迭代速度牺牲提交规范与安全校验，最终引发仓库混乱、密钥泄露等重大问题。
 
@@ -208,3 +261,17 @@ git reset --soft HEAD~1
 4. **低成本落地**：零侵入、轻量配置、无需复杂运维，个人 / 团队均可快速落地。
 
 高频提交不代表随意提交，自动化工具赋能，既能保持小步快跑的迭代效率，也能筑牢代码安全与规范底线。
+
+## References
+
+- [AICommits（aicommits）仓库与文档](https://github.com/nutlope/aicommits)
+- [aicommits 安装与 setup](https://github.com/nutlope/aicommits#setup)
+- [aicommits timeout 配置](https://github.com/nutlope/aicommits#timeout)
+- [Gitleaks 仓库](https://github.com/gitleaks/gitleaks)
+- [Gitleaks 安装方式](https://github.com/gitleaks/gitleaks#installing)
+- [Gitleaks 行内放行：gitleaks:allow](https://github.com/gitleaks/gitleaks#gitleaksallow)
+- [Gitleaks 官方 pre-commit hook 定义](https://github.com/gitleaks/gitleaks/blob/master/.pre-commit-hooks.yaml)
+- [pre-commit 官方文档](https://pre-commit.com/)
+- [Conventional Commits 规范](https://www.conventionalcommits.org/)
+- [git-filter-repo（改写历史，清理敏感信息）](https://github.com/newren/git-filter-repo)
+- [GitHub：从仓库中移除敏感数据](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository)
