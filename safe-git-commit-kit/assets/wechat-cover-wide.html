@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:900px;height:383px;overflow:hidden}
+  body{font-family:"Noto Sans CJK SC","WenQuanYi Zen Hei",sans-serif;-webkit-font-smoothing:antialiased}
+  .stage{position:relative;width:900px;height:383px;overflow:hidden;color:#E7EEF8;
+    background:
+      radial-gradient(720px 460px at 88% -6%, rgba(34,211,238,.22), transparent 62%),
+      radial-gradient(640px 420px at 4% 108%, rgba(52,211,153,.16), transparent 60%),
+      linear-gradient(155deg,#0B1424 0%,#0A1220 46%,#060A12 100%);}
+  .grid{position:absolute;inset:0;
+    background-image:linear-gradient(rgba(148,163,184,.06) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(148,163,184,.06) 1px,transparent 1px);
+    background-size:46px 46px;
+    -webkit-mask-image:radial-gradient(680px 480px at 62% 45%,#000 20%,transparent 78%);
+    mask-image:radial-gradient(680px 480px at 62% 45%,#000 20%,transparent 78%);}
+  .edge{position:absolute;left:0;top:0;width:100%;height:3px;
+    background:linear-gradient(90deg,#22D3EE 0%,#2DD4BF 38%,rgba(45,212,191,0) 82%);}
+  .copy{position:absolute;left:58px;top:50px;width:530px}
+  .badge{display:inline-flex;align-items:center;gap:9px;height:30px;padding:0 14px;border-radius:999px;
+    border:1px solid rgba(34,211,238,.38);background:rgba(34,211,238,.09);
+    color:#7DD3FC;font-size:13px;letter-spacing:.14em;font-weight:500}
+  .badge i{width:7px;height:7px;border-radius:50%;background:#34D399;box-shadow:0 0 12px #34D399}
+  .kicker{margin-top:24px;font-size:29px;letter-spacing:.10em;color:#94A3B8;font-weight:500}
+  h1{margin-top:6px;font-size:58px;line-height:1.08;font-weight:900;letter-spacing:.01em;color:#F7FAFD}
+  h1 em{font-style:normal;color:#22D3EE}
+  .sub{margin-top:15px;font-size:21px;color:#A9B7C9;font-weight:500;letter-spacing:.02em}
+  .sub b{color:#E7EEF8;font-weight:700}
+  .sub .x{color:#22D3EE;font-weight:700;padding:0 7px}
+  .chips{position:absolute;left:58px;top:312px;display:flex;gap:10px}
+  .chip{display:inline-flex;align-items:center;gap:7px;height:29px;padding:0 12px;border-radius:8px;
+    background:rgba(148,163,184,.07);border:1px solid rgba(148,163,184,.16);
+    font-size:13px;color:#A6B5C8;letter-spacing:.05em}
+  .chip b{color:#34D399;font-weight:700;font-size:14px;line-height:1}
+  .art{position:absolute;right:18px;top:34px;width:356px;height:318px}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="grid"></div><div class="edge"></div>
+
+  <div class="copy">
+    <span class="badge"><i></i>高频开发 · 安全提交实践</span>
+    <div class="kicker">高频开发下的</div>
+    <h1>安全 <em>Git</em> 提交</h1>
+    <div class="sub"><b>AICommits</b><span class="x">×</span><b>Gitleaks</b> 全链路防护</div>
+  </div>
+
+  <div class="chips">
+    <span class="chip"><b>✓</b>约定式提交</span>
+    <span class="chip"><b>✓</b>密钥扫描</span>
+    <span class="chip"><b>✓</b>本地拦截</span>
+  </div>
+
+  <div class="art">
+    <svg width="356" height="318" viewBox="0 0 356 318" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="shieldFill" x1="178" y1="28" x2="178" y2="274" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#22D3EE" stop-opacity=".28"/>
+          <stop offset="1" stop-color="#22D3EE" stop-opacity=".03"/>
+        </linearGradient>
+        <linearGradient id="shieldStroke" x1="100" y1="50" x2="256" y2="250" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#A5F3FC"/>
+          <stop offset=".55" stop-color="#22D3EE"/>
+          <stop offset="1" stop-color="#2DD4BF"/>
+        </linearGradient>
+        <linearGradient id="lockFill" x1="150" y1="135" x2="206" y2="190" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#A5F3FC"/>
+          <stop offset="1" stop-color="#22D3EE"/>
+        </linearGradient>
+        <linearGradient id="scan" x1="96" y1="0" x2="260" y2="0" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#22D3EE" stop-opacity="0"/>
+          <stop offset=".5" stop-color="#A5F3FC"/>
+          <stop offset="1" stop-color="#22D3EE" stop-opacity="0"/>
+        </linearGradient>
+        <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="5" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="softGlow" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="14"/>
+        </filter>
+      </defs>
+
+      <!-- orbit -->
+      <circle cx="178" cy="152" r="142" stroke="#22D3EE" stroke-opacity=".18" stroke-width="1.2" stroke-dasharray="2 9"/>
+      <circle cx="178" cy="152" r="116" stroke="#22D3EE" stroke-opacity=".10" stroke-width="1"/>
+      <circle cx="178" cy="152" r="142" stroke="#34D399" stroke-opacity=".55" stroke-width="2.2" stroke-dasharray="44 800" stroke-linecap="round" transform="rotate(-52 178 152)"/>
+
+      <!-- ambient glow -->
+      <ellipse cx="178" cy="168" rx="86" ry="98" fill="#22D3EE" fill-opacity=".10" filter="url(#softGlow)"/>
+
+      <!-- shield -->
+      <path d="M178 30 L262 63 V145 C262 209 224 250 178 273 C132 250 94 209 94 145 V63 Z"
+            fill="url(#shieldFill)" stroke="url(#shieldStroke)" stroke-width="2.4"/>
+      <path d="M178 49 L245 75 V144 C245 196 214 230 178 249 C142 230 111 196 111 144 V75 Z"
+            stroke="#22D3EE" stroke-opacity=".22" stroke-width="1"/>
+
+      <!-- scan line -->
+      <rect x="104" y="205" width="148" height="2" rx="1" fill="url(#scan)" filter="url(#glow)"/>
+      <rect x="104" y="205" width="148" height="1" rx=".5" fill="#CFFAFE" opacity=".85"/>
+
+      <!-- lock -->
+      <path d="M159 141 V127 A19 19 0 0 1 197 127 V141" stroke="#67E8F9" stroke-width="7" stroke-linecap="round"/>
+      <rect x="147" y="139" width="62" height="49" rx="11" fill="url(#lockFill)"/>
+      <rect x="147" y="139" width="62" height="49" rx="11" stroke="#CFFAFE" stroke-opacity=".55" stroke-width="1.2"/>
+      <circle cx="178" cy="158" r="4.6" fill="#06222E"/>
+      <rect x="175.4" y="158" width="5.2" height="11.5" rx="2.6" fill="#06222E"/>
+
+      <!-- labels -->
+      <g>
+        <rect x="238" y="246" width="102" height="28" rx="14" fill="#34D399" fill-opacity=".10" stroke="#34D399" stroke-opacity=".45"/>
+        <circle cx="254" cy="260" r="3.4" fill="#34D399"/>
+        <text x="264" y="264.5" font-family="'DejaVu Sans Mono',monospace" font-size="11.5" letter-spacing="1.2" fill="#6EE7B7">0 LEAKS</text>
+      </g>
+    </svg>
+  </div>
+</div>
+</body>
+</html>
