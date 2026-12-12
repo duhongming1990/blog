@@ -1,0 +1,3 @@
+title = "safe-commit-kit config"
+[extend]
+useDefault = true

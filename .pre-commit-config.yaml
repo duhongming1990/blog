@@ -1,0 +1,8 @@
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1              # 锁 tag，别用 master
+    hooks:
+      - id: gitleaks-system
+        pass_filenames: false # ←←← 关键，少这一行钩子等于没装
+        # --staged：仅扫描暂存区，极速；--redact：脱敏输出；--verbose：详细日志
+        args: [--staged, --redact, --verbose]
