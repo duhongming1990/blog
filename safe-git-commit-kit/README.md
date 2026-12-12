@@ -1,4 +1,4 @@
-# 高频开发下安全 Git 提交实践：AICommits + Gitleak 全链路防护方案
+# 高频开发下安全 Git 提交实践：AICommits + Gitleaks 全链路防护方案
 
 ## 1 前言：高频提交的两大核心痛点
 
@@ -15,7 +15,7 @@
 
 AICommits 是一款智能 Git 提交信息生成工具，核心价值是**解放双手、统一规范**，完美适配高频提交场景：
 
-- 自动解析代码变更 diff，智能生成语义清晰、符合 Conventional Commits 规范的提交日志；
+- 自动解析代码变更 diff，按配置的格式（如 Conventional Commits）生成语义清晰的提交日志；
 - 支持自定义提交模板、中英文切换、提交类型定制，适配个人与团队规范；
 - 无繁琐手动输入，一秒生成合规日志，不打断高频迭代节奏；
 - 彻底杜绝无效、模糊的提交记录，让每一次高频提交都可追溯、可复盘。
@@ -48,7 +48,7 @@ aicommits --version
 ### 3.2 安装 Gitleaks
 https://github.com/gitleaks/gitleaks#installing
 ```bash
-# MacOS or Linux
+# macOS or Linux
 brew install gitleaks
 
 # Windows（PowerShell）
@@ -68,11 +68,11 @@ https://pre-commit.com/#install
 # 或（推荐，uv 最快）
 uv tool install pre-commit
 
-# MacOS or Linux
+# macOS or Linux
 brew install pre-commit
 
 # 验证安装
-pre-commit -V     
+pre-commit -V
 # pre-commit 4.7.0
 ```
 
@@ -107,48 +107,51 @@ title = "safe-commit-kit config"
 useDefault = true
 ```
 
-### 4.3 AICommits 配置
+### 4.3 AICommits 模型配置
 ```bash
 aicommits setup
 ```
 
-配置文件在：~/.aicommits
+配置文件路径：`~/.aicommits`
 ```
 provider=custom
 OPENAI_BASE_URL=
 OPENAI_API_KEY=
 OPENAI_MODEL=
 type=conventional+body
+
+# https://github.com/nutlope/aicommits#timeout
+# 对 OpenAI API 的网络请求超时时间（毫秒），默认：托管提供商 10000（10 秒），Together AI 和本地提供商 60000（60 秒）
 timeout=120000
 ```
 
-### 4.3 激活钩子
-激活后，**所有 git commit 操作都会自动触发 Gitleaks扫描 + AICommits智能提交**，零额外操作。
+### 4.4 激活钩子
+激活后，**每次 `git commit` 都会先触发 Gitleaks 扫描；未通过 `-m` 指定提交信息时，由 AICommits 自动生成提交日志**，零额外操作。
 ```bash
 pre-commit install --install-hooks
 
 aicommits hook install
 ```
 
-### 4.4 标准化安全提交流程（日常高频开发通用）
+### 4.5 标准化安全提交流程（日常高频开发通用）
 
-#### 4.4.1 步骤 1：正常代码变更、暂存
+#### 4.5.1 步骤 1：正常代码变更、暂存
 
 ```bash
 git add .
 # 精准暂存（推荐高频迭代使用，避免多余文件扫描）
-git add 具体变更文件路径
+git add <具体变更文件路径>
 ```
 
-#### 4.4.2 步骤 2：自动密钥扫描 + 智能提交
+#### 4.5.2 步骤 2：自动密钥扫描 + 智能提交
 
-直接使用 AICommit 替代手动 commit，一键完成合规提交：
+直接使用 AICommits 替代手动 commit，一键完成合规提交：
 ```bash
 # 直接使用 AICommits 生成合规提交日志
 git commit
 
-# 手动输入提交信息（可选）
-git commit -m"提交信息"
+# 手动指定提交信息（可选，此时不会触发 AI 生成）
+git commit -m "提交信息"
 ```
 
 ## 5 误报处理与高危问题修复方案
@@ -160,9 +163,8 @@ git commit -m"提交信息"
 1. **局部白名单放行（单文件单行）**
 代码行添加放行注释，仅放行合法测试内容：
 
-```
-// gitleaks:allow
-const password = "123456"
+```js
+const apiKey = "sk-test-9f8a7b6c5d4e3f2a1b0c" // gitleaks:allow
 ```
 
 2. **全局规则放行（批量测试场景）**
@@ -174,7 +176,7 @@ const password = "123456"
 
 1. 删除代码中所有明文密钥、敏感配置；
 2. 将敏感信息迁移至环境变量、本地 `.env` 文件或密钥管理工具（Vault、系统密钥管理器）；
-3. 重新执行 `git add` + `aicommit` 完成安全提交；
+3. 重新执行 `git add` + `git commit` 完成安全提交；
 4. 若已不慎提交入库（未推送远程），立即清理 Git 历史：
 
 ```
@@ -189,16 +191,16 @@ git reset --soft HEAD~1
 
 个人本地防护 + 流水线兜底，构建闭环安全：
 
-1. **本地层**：pre-commit + Gitleaks 增量扫描、AICommit 规范提交（第一道防线）；
+1. **本地层**：pre-commit + Gitleaks 增量扫描、AICommits 规范提交（第一道防线）；
 2. **CI/CD 层**：流水线配置 Gitleaks 全量扫描，`fetch-depth: 0` 扫描全量历史，禁止跳过；
-3. **规范层**：统一 AICommit 模板，团队全员启用，杜绝不规范提交；
-4. **巡检层**：定时执行 Gitleaks 全局扫描，排查仓库存量泄露风险。
+3. **规范层**：统一 AICommits 模板，团队全员启用，杜绝不规范提交；
+4. **巡检层**：定时执行 Gitleaks 全局扫描，排查仓库中的存量泄露风险。
 
 ## 7 总结
 
 高频开发的核心矛盾是**效率与安全的平衡**，很多开发者为了迭代速度牺牲提交规范与安全校验，最终引发仓库混乱、密钥泄露等重大问题。
 
-通过 **AICommit + Gitleaks** 组合方案，可实现：
+通过 **AICommits + Gitleaks** 组合方案，可实现：
 
 1. **效率无损**：全自动日志生成、极速增量扫描，不打断高频迭代节奏；
 2. **规范统一**：所有提交日志标准化，迭代历史清晰可追溯；
