@@ -160,14 +160,14 @@ else
   echo "  检测到已有 aicommits 配置，跳过 setup"
 fi
 
-# README 4.3：pre-commit 负责扫描，aicommits hook 负责生成日志，两者并存
+# README 4.4：pre-commit 负责扫描，aicommits hook 负责生成日志，两者并存
 info "9. 安装 aicommits hook（之后 git commit 自动生成提交日志）"
 if ! aicommits hook install; then
   warn "aicommits hook 安装失败，可稍后手动执行: aicommits hook install"
 fi
 
 echo
-echo "==> 完成。日常高频提交（README 4.4）："
+echo "==> 完成。日常高频提交（README 4.5）："
 echo "  git add <files>   # 建议精准暂存，扫描更快"
 echo "  git commit        # 先跑 gitleaks 暂存区扫描，再自动生成规范日志"
 echo

@@ -32,7 +32,35 @@ Gitleaks 是业界主流的 Git 密钥扫描工具，专门针对**本地提交�
 
 ## 3 环境快速安装
 
-### 3.1 安装 AICommits
+### 3.1 一键安装脚本（推荐）
+
+脚本会自动完成本章和下一章的配置：检查 Node.js（要求 ≥ 22），按需安装 aicommits、gitleaks、pre-commit，生成 `.pre-commit-config.yaml` 与 `.gitleaks.toml`，补充 `.gitignore` 的密钥规则，安装 pre-commit 与 aicommits 两套 Git 钩子，并在尚无配置时交互式执行一次 `aicommits setup`。
+
+> 请在需要启用防护的 Git 仓库根目录执行。脚本会读取并备份仓库内已有的 `.pre-commit-config.yaml`（`.gitleaks.toml`、`.gitignore` 则保留或追加），可能全局安装缺失的工具，`aicommits setup` 还会写入用户级 `~/.aicommits`。执行前建议先下载脚本审阅内容。
+
+**macOS / Linux**
+
+```bash
+# GitHub
+curl -fsSL https://raw.githubusercontent.com/duhongming1990/blog/refs/heads/main/safe-git-commit-kit/setup-safe-commit.sh | bash
+
+# Gitee（国内推荐）
+curl -fsSL https://raw.giteeusercontent.com/duhongming/blog/raw/main/safe-git-commit-kit/setup-safe-commit.sh | bash
+```
+
+**Windows（PowerShell）**
+
+```powershell
+# GitHub
+irm https://raw.githubusercontent.com/duhongming1990/blog/refs/heads/main/safe-git-commit-kit/setup-safe-commit.ps1 | iex
+
+# Gitee（国内推荐）
+irm https://raw.giteeusercontent.com/duhongming/blog/raw/main/safe-git-commit-kit/setup-safe-commit.ps1 | iex
+```
+
+脚本已覆盖 4.1–4.4 的配置与钩子安装，执行成功后可直接按 4.5 开始提交；想了解每一步做了什么，或需要自定义（版本、模型、规则），继续看下面的手动安装步骤。
+
+### 3.2 安装 AICommits
 
 https://github.com/nutlope/aicommits#setup
 
@@ -45,7 +73,7 @@ aicommits --version
 # 5.0.1
 ```
 
-### 3.2 安装 Gitleaks
+### 3.3 安装 Gitleaks
 https://github.com/gitleaks/gitleaks#installing
 ```bash
 # macOS or Linux
@@ -62,7 +90,7 @@ gitleaks version
 # 8.30.1
 ```
 
-### 3.3 安装 pre-commit
+### 3.4 安装 pre-commit
 https://pre-commit.com/#install
 ```bash
 # 或（推荐，uv 最快）

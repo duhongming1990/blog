@@ -166,13 +166,13 @@ if (@($aiConfigs | Where-Object { Test-Path $_ }).Count -eq 0) {
     Write-Host "  检测到已有 aicommits 配置，跳过 setup"
 }
 
-# README 4.3：pre-commit 负责扫描，aicommits hook 负责生成日志，两者并存
+# README 4.4：pre-commit 负责扫描，aicommits hook 负责生成日志，两者并存
 Info "9. 安装 aicommits hook（之后 git commit 自动生成提交日志）"
 aicommits hook install
 if ($LASTEXITCODE -ne 0) { Warn "aicommits hook 安装失败，可稍后手动执行: aicommits hook install" }
 
 Write-Host ""
-Write-Host "==> 完成。日常高频提交（README 4.4）："
+Write-Host "==> 完成。日常高频提交（README 4.5）："
 Write-Host "  git add <files>   # 建议精准暂存，扫描更快"
 Write-Host "  git commit        # 先跑 gitleaks 暂存区扫描，再自动生成规范日志"
 Write-Host ""
