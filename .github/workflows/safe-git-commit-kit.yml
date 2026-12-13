@@ -1,0 +1,271 @@
+name: safe-git-commit-kit
+
+# 只在这个工具包或本工作流变更时触发
+on:
+  push:
+    paths:
+      - "safe-git-commit-kit/**"
+      - ".github/workflows/safe-git-commit-kit.yml"
+  pull_request:
+    paths:
+      - "safe-git-commit-kit/**"
+      - ".github/workflows/safe-git-commit-kit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: 静态检查（bash / PowerShell）
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bash 语法检查 + shellcheck
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash -n safe-git-commit-kit/setup-safe-commit.sh
+          if ! command -v shellcheck >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y shellcheck
+          fi
+          shellcheck --severity=warning safe-git-commit-kit/setup-safe-commit.sh
+          echo "setup-safe-commit.sh 语法检查通过"
+
+      - name: PowerShell 语法检查
+        shell: pwsh
+        run: |
+          $path = (Resolve-Path "safe-git-commit-kit/setup-safe-commit.ps1").Path
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors -and $errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Host "::error file=safe-git-commit-kit/setup-safe-commit.ps1::$($_.Message)" }
+            exit 1
+          }
+          Write-Host "setup-safe-commit.ps1 语法检查通过"
+
+  e2e-sh:
+    name: setup-safe-commit.sh @ ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # 提供 uv，脚本会走 README 推荐的 `uv tool install pre-commit`
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      # 预置 aicommits 配置，跳过交互式的 `aicommits setup`（脚本检测到配置后会自动跳过）
+      - name: 预置 aicommits 配置
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.config/aicommits"
+          cat > "$HOME/.aicommits" <<'AICOMMITS'
+          provider=custom
+          OPENAI_BASE_URL=http://127.0.0.1:9/v1
+          OPENAI_API_KEY=sk-ci-placeholder
+          OPENAI_MODEL=ci-model
+          type=conventional+body
+          timeout=120000
+          AICOMMITS
+          printf '%s\n' '{"provider":"custom","OPENAI_BASE_URL":"http://127.0.0.1:9/v1","OPENAI_API_KEY":"sk-ci-placeholder","OPENAI_MODEL":"ci-model","type":"conventional+body","timeout":120000}' \
+            > "$HOME/.config/aicommits/config.json"
+
+      - name: 在临时仓库执行脚本并校验结果
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch="$RUNNER_TEMP/safe-commit-e2e"
+          rm -rf "$scratch"
+          mkdir -p "$scratch"
+          cp "$GITHUB_WORKSPACE/safe-git-commit-kit/setup-safe-commit.sh" "$scratch/"
+          cd "$scratch"
+          git init -q .
+          git config user.name "CI"
+          git config user.email "ci@example.com"
+          git config commit.gpgsign false
+
+          # 用 source 执行，让脚本内部补的 PATH 在后续断言中可见
+          source ./setup-safe-commit.sh
+
+          echo "::group::检查生成的文件"
+          grep -q 'id: gitleaks-system' .pre-commit-config.yaml
+          grep -q 'pass_filenames: false' .pre-commit-config.yaml
+          grep -q 'useDefault = true' .gitleaks.toml
+          grep -q '^# local secrets' .gitignore
+          grep -qxF '.env' .gitignore
+          echo "生成文件检查通过"
+          echo "::endgroup::"
+
+          echo "::group::检查工具与 Git 钩子"
+          gitleaks version
+          pre-commit --version
+          command -v aicommits
+          hooks_dir="$(git rev-parse --git-path hooks)"
+          test -x "$hooks_dir/pre-commit"
+          test -e "$hooks_dir/prepare-commit-msg"
+          echo "工具与钩子检查通过"
+          echo "::endgroup::"
+
+          echo "::group::正常文件可以提交（真实 git commit 链路）"
+          printf 'print("hello")\n' > ok.py
+          git add ok.py
+          git commit -q -m "test: clean staged file"
+          echo "正常文件提交成功"
+          echo "::endgroup::"
+
+          echo "::group::伪造密钥会被拦截（真实 git commit 链路）"
+          # 运行时拼接，避免仓库里出现完整的伪造密钥字面量
+          leak_value="ghp_""8f3kL2mQ9xR7tY4b""N6vC1sD5wE0hJ2aZ3uI4"
+          printf 'const token = "%s";\n' "$leak_value" > leak.txt
+          git add leak.txt
+          if git commit -m "test: leak" > leak.log 2>&1; then
+            cat leak.log
+            echo "::error::gitleaks 没有拦截暂存的伪造密钥"
+            exit 1
+          fi
+          cat leak.log
+          grep -Eqi 'github-pat|leaks found' leak.log
+          git reset -q -- leak.txt
+          rm -f leak.txt leak.log
+          echo "伪造密钥已被拦截"
+          echo "::endgroup::"
+
+          echo "::group::重复执行保持幂等"
+          source ./setup-safe-commit.sh
+          ls .pre-commit-config.yaml.bak.* >/dev/null
+          echo "重复执行检查通过"
+          echo "::endgroup::"
+
+  e2e-ps1:
+    name: setup-safe-commit.ps1 @ windows-latest
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # 提供 uv，脚本会走 `uv tool install pre-commit`
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      # 预置 aicommits 配置，跳过交互式的 `aicommits setup`
+      - name: 预置 aicommits 配置
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $legacy = @"
+          provider=custom
+          OPENAI_BASE_URL=http://127.0.0.1:9/v1
+          OPENAI_API_KEY=sk-ci-placeholder
+          OPENAI_MODEL=ci-model
+          type=conventional+body
+          timeout=120000
+          "@
+          Set-Content -Path (Join-Path $HOME ".aicommits") -Value $legacy.Trim() -Encoding utf8
+          $configDir = Join-Path $HOME ".config\aicommits"
+          New-Item -ItemType Directory -Force -Path $configDir | Out-Null
+          Set-Content -Path (Join-Path $configDir "config.json") `
+            -Value '{"provider":"custom","OPENAI_BASE_URL":"http://127.0.0.1:9/v1","OPENAI_API_KEY":"sk-ci-placeholder","OPENAI_MODEL":"ci-model","type":"conventional+body","timeout":120000}' `
+            -Encoding utf8
+
+      - name: 在临时仓库执行脚本并校验结果
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $false
+
+          function Assert($condition, $message) {
+            if (-not $condition) { throw "断言失败: $message" }
+          }
+
+          $scratch = Join-Path $env:RUNNER_TEMP "safe-commit-e2e"
+          Remove-Item $scratch -Recurse -Force -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Path $scratch -Force | Out-Null
+          Copy-Item (Join-Path $env:GITHUB_WORKSPACE "safe-git-commit-kit\setup-safe-commit.ps1") $scratch
+          Set-Location $scratch
+          git init -q .
+          git config user.name "CI"
+          git config user.email "ci@example.com"
+          git config commit.gpgsign false
+
+          # 用点号执行，让脚本内部补的 PATH 在后续断言中可见
+          . .\setup-safe-commit.ps1
+
+          Write-Host "::group::检查生成的文件"
+          Assert (Test-Path ".pre-commit-config.yaml") ".pre-commit-config.yaml 未生成"
+          $pcConfig = Get-Content ".pre-commit-config.yaml" -Raw
+          Assert ($pcConfig -match "id: gitleaks-system") "缺少 gitleaks-system 钩子"
+          Assert ($pcConfig -match "pass_filenames: false") "缺少 pass_filenames: false"
+          Assert (Test-Path ".gitleaks.toml") ".gitleaks.toml 未生成"
+          Assert ((Get-Content ".gitleaks.toml" -Raw) -match "useDefault = true") ".gitleaks.toml 内容不正确"
+          $gitignore = Get-Content ".gitignore" -Raw
+          Assert ($gitignore -match "# local secrets") ".gitignore 缺少 local secrets 规则"
+          Assert ($gitignore -match "(?m)^\.env$") ".gitignore 缺少 .env 规则"
+          Write-Host "生成文件检查通过"
+          Write-Host "::endgroup::"
+
+          Write-Host "::group::检查工具与 Git 钩子"
+          & gitleaks version
+          Assert ($LASTEXITCODE -eq 0) "gitleaks 不可用"
+          & pre-commit --version
+          Assert ($LASTEXITCODE -eq 0) "pre-commit 不可用"
+          Assert (Get-Command aicommits -ErrorAction SilentlyContinue) "aicommits 不在 PATH"
+          $hooksDir = (git rev-parse --git-path hooks).Trim()
+          Assert (Test-Path (Join-Path $hooksDir "pre-commit")) "pre-commit 钩子未安装"
+          Assert (Test-Path (Join-Path $hooksDir "prepare-commit-msg")) "aicommits prepare-commit-msg 钩子未安装"
+          Write-Host "工具与钩子检查通过"
+          Write-Host "::endgroup::"
+
+          Write-Host "::group::正常文件可以提交（真实 git commit 链路）"
+          Set-Content -Path ok.py -Value 'print("hello")' -Encoding ascii
+          git add ok.py
+          git commit -q -m "test: clean staged file"
+          Assert ($LASTEXITCODE -eq 0) "正常文件提交失败"
+          Write-Host "正常文件提交成功"
+          Write-Host "::endgroup::"
+
+          Write-Host "::group::伪造密钥会被拦截（真实 git commit 链路）"
+          # 运行时拼接，避免仓库里出现完整的伪造密钥字面量
+          $fakePat = 'ghp_' + '8f3kL2mQ9xR7tY4b' + 'N6vC1sD5wE0hJ2aZ3uI4'
+          Set-Content -Path leak.txt -Value ('const token = "' + $fakePat + '";') -Encoding ascii
+          git add leak.txt
+          git commit -m "test: leak" *> leak.log
+          if ($LASTEXITCODE -eq 0) {
+            Get-Content leak.log
+            throw "gitleaks 没有拦截暂存的伪造密钥"
+          }
+          Get-Content leak.log
+          Assert (Select-String -Path leak.log -Pattern "github-pat|leaks found" -Quiet) "拦截原因不是 gitleaks 密钥规则"
+          git reset -q -- leak.txt
+          Remove-Item leak.txt, leak.log -Force
+          Write-Host "伪造密钥已被拦截"
+          Write-Host "::endgroup::"
+
+          Write-Host "::group::重复执行保持幂等"
+          . .\setup-safe-commit.ps1
+          Assert ((@(Get-ChildItem ".pre-commit-config.yaml.bak.*")).Count -ge 1) "重复执行没有备份旧配置"
+          Write-Host "重复执行检查通过"
+          Write-Host "::endgroup::"
