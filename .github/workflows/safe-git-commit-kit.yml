@@ -223,7 +223,7 @@ jobs:
           Assert ((Get-Content ".gitleaks.toml" -Raw) -match "useDefault = true") ".gitleaks.toml 内容不正确"
           $gitignore = Get-Content ".gitignore" -Raw
           Assert ($gitignore -match "# local secrets") ".gitignore 缺少 local secrets 规则"
-          Assert ($gitignore -match "(?m)^\.env$") ".gitignore 缺少 .env 规则"
+          Assert ((Get-Content ".gitignore") -contains ".env") ".gitignore 缺少 .env 规则"
           Write-Host "生成文件检查通过"
           Write-Host "::endgroup::"
 
