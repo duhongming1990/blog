@@ -269,3 +269,7 @@ jobs:
           Assert ((@(Get-ChildItem ".pre-commit-config.yaml.bak.*")).Count -ge 1) "重复执行没有备份旧配置"
           Write-Host "重复执行检查通过"
           Write-Host "::endgroup::"
+
+          # 脚本对 aicommits hook 重复安装只做警告；清掉残留的 $LASTEXITCODE，
+          # 避免 GitHub Actions 的 pwsh 包装器把警告当成步骤失败
+          $global:LASTEXITCODE = 0
