@@ -15,8 +15,7 @@
 3. **VSCode Web 版（code-server）**：官方限制，非 HTTPS 域名无法正常运行；
 4. 其他常见：WebRTC、ServiceWorker、PWA、地理位置等。
 
-> 
-> 注意：`127.0.0.1 / localhost` 天然属于安全上下文，但如果你使用自定义域名（如 `vscode.local`、openclaw.local）访问，就必须配置 HTTPS。
+> 注意：`127.0.0.1 / localhost` 天然属于安全上下文，但如果你使用自定义域名（如 `vscode.local`、`openclaw.local`）访问，就必须配置 HTTPS。
 
 ## 2 方案选型一览
 
@@ -25,8 +24,6 @@
 mkcert 是一个简单的本地证书生成工具，它会自动创建本地根 CA，并且自动把根证书安装到操作系统、Chrome、Firefox 等浏览器信任库。用这个 CA 签发的域名证书，本机访问不会弹出安全告警，相比原生 openssl 自签省去大量手动信任操作。
 
 ### 2.2 反向代理对比
-
-表格
 
 | 反向代理 | 核心特点 | 适合场景 |
 | --- | --- | --- |
@@ -38,7 +35,7 @@ mkcert 是一个简单的本地证书生成工具，它会自动创建本地根 
 
 ### 3.1 安装 mkcert
 
-https://github.com/Filosottile/mkcert#installation
+https://github.com/FiloSottile/mkcert#installation
 
 - macOS
 
@@ -76,25 +73,46 @@ mkcert -install
 mkcert -CAROOT
 ```
 
+#### 一键安装脚本
+
+手动安装比较繁琐，尤其 Debian / Ubuntu 还需要额外安装 `libnss3-tools`，否则缺少 `certutil` 会导致 `mkcert -install` 无法让 Firefox 信任本地 CA。仓库提供了自动脚本：会检测并安装 mkcert、补齐 NSS 的 `certutil`（Linux 按发行版安装 `libnss3-tools` / `nss-tools` 等，macOS 通过 Homebrew 安装 `nss`），最后执行 `mkcert -install`。
+
+在 `local-https-with-mkcert` 目录下执行：
+
+- Linux / macOS：
+
+```bash
+bash scripts/install-mkcert.sh
+```
+
+- Windows（PowerShell，使用 winget / scoop / choco 安装 mkcert，Windows 自带 `certutil`）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\install-mkcert.ps1
+```
+
+脚本可重复执行：已安装的 mkcert / certutil 会自动跳过；执行过程需要访问包管理器源或 GitHub（用于查询版本和下载 mkcert 官方二进制）。
+
 ### 3.2 签发证书
-这里直接一次性签发我们需要的域名：`mkcert.learn`，也可以追加泛域名
+
+这里以 `mkcert.learn` 为例，一次性签发主域名和泛域名：
 
 ```bash
 mkcert -key-file mkcert.learn-key.pem -cert-file mkcert.learn.pem "mkcert.learn" "*.mkcert.learn"
 ```
+
 执行成功后输出两个核心文件：
 
 - `mkcert.learn.pem`：证书文件
 - `mkcert.learn-key.pem`：私钥文件
 
-建议统一目录存放，方便网关挂载读取：
-```bash
-mkdir certs
-```
+建议统一放入 `certs` 目录，方便网关挂载读取。下文各方案 demo 会在各自目录下按自己的域名单独签发证书，证书私钥不要提交到 Git 仓库。
+
+> 注意：本文的 Docker demo 针对 **Linux** 环境（Nginx / OpenResty 使用 `network_mode: host`，Traefik 直接占用宿主机 80 / 443 端口）。虽然上文给出了 macOS / Windows 的 mkcert 安装方式，但 Docker Desktop 的 host 网络模式与 Linux 行为不同，直接照搬 demo 可能无法访问；macOS / Windows 建议使用 WSL2 或 Linux 虚拟机运行 demo，或自行改为端口映射方式。
 
 ## 4 方案一：Nginx 配置
 
-架构链路：浏览器 → `https://nginx.mkcert.learn` → Nginx 解密 TLS → 后端 `http://127.0.0.1:80`
+架构链路：浏览器 → `https://nginx.mkcert.learn` → Nginx 解密 TLS → 后端 HTTP 服务（示例 demo 默认返回 Nginx 欢迎页，配置注释中给出了反向代理写法。注意 `network_mode: host` 下 Nginx 已占用 80 端口，后端服务需监听其他端口，如 `http://127.0.0.1:8080`）
 
 示例目录：[nginx-https/](nginx-https/)
 
@@ -159,9 +177,7 @@ docker compose up -d
 
 ## 6 方案三：Traefik 配置（文件证书模式，容器优先）
 
-> 
 > 注意：这里不使用 Traefik ACME 自动证书，而是用 file provider 加载 mkcert 本地证书，适配内网域名，适合同时托管 code-server、openclaw。
->
 
 示例目录：[traefik-https/](traefik-https/)
 
@@ -169,9 +185,10 @@ docker compose up -d
 
 - `docker-compose.yaml`：
   - 同时启用 Docker provider（`--providers.docker=true`）和文件 provider（`--providers.file.directory=/etc/traefik/dynamic`）；
-  - 定义 `web`（80）和 `websecure`（443，开启 TLS）两个入口；
+  - 定义 `web`（80）和 `websecure`（443，开启 TLS）两个入口，仅映射 80 / 443 端口；
   - 挂载 Docker socket、`./certs:/certs:ro` 和 `./dynamic:/etc/traefik/dynamic:ro`；
   - 通过容器 labels 声明路由：`dashboard.traefik.mkcert.learn` 指向 `api@internal` 仪表盘，`whoami.traefik.mkcert.learn` 指向 `whoami` 服务；
+  - 配置 `redirect-to-https` 中间件，将 `web`（80）入口的 HTTP 请求永久重定向到 HTTPS；
 - `dynamic/tls.yml`：声明 `/certs/traefik.mkcert.learn.pem` 与对应私钥，供 file provider 加载。
 
 使用步骤：
@@ -214,16 +231,37 @@ docker compose up -d
 - Windows：`C:\Windows\System32\drivers\etc\hosts`
 - macOS / Linux：`/etc/hosts`
 
+macOS / Linux 可以执行下面这段脚本，先检查再追加，重复执行不会产生重复记录：
+
+```bash
+add_host() {
+  local host="$1"
+  if grep -qE "^[[:space:]]*127\.0\.0\.1[[:space:]]+${host//./\\.}([[:space:]#]|$)" /etc/hosts; then
+    echo "已存在：$host"
+  else
+    echo "127.0.0.1 $host" | sudo tee -a /etc/hosts >/dev/null
+    echo "已添加：$host"
+  fi
+}
+
+add_host nginx.mkcert.learn
+add_host openresty.mkcert.learn
+add_host dashboard.traefik.mkcert.learn
+add_host whoami.traefik.mkcert.learn
+```
+
 修改完成后，浏览器访问上述 HTTPS 域名即可进入安全上下文。实际接入 code-server / OpenClaw 时，把对应域名替换进去即可，剪贴板、OpenClaw 对外访问、VSCode Web 全部正常可用。
 
 ## 8 验证证书是否正常
 
+在 `local-https-with-mkcert/nginx-https` 目录执行：
+
 ```bash
 # 查看证书信息
-openssl x509 -in local-https-with-mkcert/nginx-https/certs/nginx.mkcert.learn.pem -text -noout
+openssl x509 -in certs/nginx.mkcert.learn.pem -text -noout
 
 # curl 测试
-curl -v https://nginx.mkcert.learn
+curl -Iv https://nginx.mkcert.learn
 ```
 
 正常情况不会报 SSL 证书警告。
@@ -231,15 +269,15 @@ curl -v https://nginx.mkcert.learn
 ## 9 常见踩坑汇总
 
 1. **信任范围仅限本机**
-mkcert 的根 CA 只在执行 `mkcert -install` 的机器生效。其他手机、电脑访问该域名依然告警；跨内网设备使用，需要分发并手动安装根证书。
+mkcert 的根 CA 只在执行 `mkcert -install` 的机器生效。其他手机、电脑访问该域名依然告警；跨内网设备使用，需要分发并手动安装根证书。另外在 Linux 上让 Firefox 信任本地 CA 需要 `certutil`，Debian / Ubuntu 可先安装 `libnss3-tools`，否则 `mkcert -install` 可能失败；也可以直接使用上文的一键安装脚本自动处理。
 2. **证书文件权限问题**
 反向代理运行用户必须有证书、私钥文件的可读权限，权限不足会直接启动失败。
 3. **泛域名边界**
-`*.local` 仅匹配一级子域名，不能匹配 `a.b.local` 这种多级子域名。多级域名需要单独签发。
+`*.mkcert.learn` 仅匹配一级子域名，不能匹配 `a.b.mkcert.learn` 这种多级子域名。多级域名需要单独签发，或在签发时显式列出。
 4. **容器路径混淆**
 容器模式下很容易把宿主机路径写进配置文件，导致找不到证书。
 5. **缺少 X-Forwarded-Host / X-Forwarded-Proto**
-VSCode Web、OpenClaw 很依赖这两个 header，漏配会出现跳转循环、剪贴板依然不可用的诡异问题。
+VSCode Web、OpenClaw 很依赖这两个 header，漏配会出现跳转循环、重定向地址或协议错误等诡异问题。
 6. **不要上生产**
 公网正式域名请使用 Let’s Encrypt、阿里云 / 腾讯云正规证书，mkcert 仅用于本地内网。
 
@@ -252,3 +290,14 @@ VSCode Web、OpenClaw 很依赖这两个 header，漏配会出现跳转循环、
 ## 11 结语
 
 剪贴板、OpenClaw、VSCode Web 这类能力依赖浏览器安全上下文。借助 mkcert 生成可信内网证书，再由反向代理统一终止 TLS，后端业务服务继续保持 HTTP，是本地开发满足 HTTPS 安全策略最简单、维护成本最低的一套方案。
+
+## References
+
+- mkcert：[https://github.com/FiloSottile/mkcert](https://github.com/FiloSottile/mkcert)
+- mkcert 安装说明：[https://github.com/FiloSottile/mkcert#installation](https://github.com/FiloSottile/mkcert#installation)
+- MDN Secure Contexts：[https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts)
+- Nginx HTTPS 配置：[https://nginx.org/en/docs/http/configuring_https_servers.html](https://nginx.org/en/docs/http/configuring_https_servers.html)
+- OpenResty 官方文档：[https://openresty.org/en/](https://openresty.org/en/)
+- Traefik 官方文档：[https://doc.traefik.io/traefik/](https://doc.traefik.io/traefik/)
+- Traefik Docker 基础示例：[https://doc.traefik.io/traefik/expose/docker/basic/](https://doc.traefik.io/traefik/expose/docker/basic/)
+- code-server：[https://github.com/coder/code-server](https://github.com/coder/code-server)
