@@ -1,5 +1,4 @@
-﻿#Requires -Version 5.1
-<#
+﻿<#
 .SYNOPSIS
     Windows 一键安装 mkcert 并安装本地根 CA。
 
@@ -10,10 +9,15 @@
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File .\scripts\install-mkcert.ps1
-#>
-[CmdletBinding()]
-param()
 
+.EXAMPLE
+    irm https://raw.githubusercontent.com/duhongming1990/blog/refs/heads/main/local-https-with-mkcert/scripts/install-mkcert.ps1 | iex
+
+.NOTES
+    兼容直接运行脚本与通过 irm | iex 远程执行。
+#>
+
+& {
 $ErrorActionPreference = 'Stop'
 
 function Write-Log {
@@ -28,8 +32,9 @@ function Write-Warn {
 
 function Fail {
     param([string]$Message)
-    Write-Host "[mkcert-install] ERROR: $Message" -ForegroundColor Red
-    exit 1
+    $msg = "[mkcert-install] ERROR: $Message"
+    Write-Host $msg -ForegroundColor Red
+    throw $msg
 }
 
 function Test-CommandExists {
@@ -129,3 +134,4 @@ if ($LASTEXITCODE -ne 0) {
 $caRoot = (& mkcert -CAROOT | Out-String).Trim()
 Write-Log "完成。CA 根证书目录：$caRoot"
 Write-Log '提示：修改系统信任库后请重启浏览器。'
+}

@@ -77,15 +77,31 @@ mkcert -CAROOT
 
 手动安装比较繁琐，尤其 Debian / Ubuntu 还需要额外安装 `libnss3-tools`，否则缺少 `certutil` 会导致 `mkcert -install` 无法让 Firefox 信任本地 CA。仓库提供了自动脚本：会检测并安装 mkcert、补齐 NSS 的 `certutil`（Linux 按发行版安装 `libnss3-tools` / `nss-tools` 等，macOS 通过 Homebrew 安装 `nss`），最后执行 `mkcert -install`。
 
-在 `local-https-with-mkcert` 目录下执行：
-
 - Linux / macOS：
+
+```bash
+# GitHub
+curl -fsSL https://raw.githubusercontent.com/duhongming1990/blog/refs/heads/main/local-https-with-mkcert/scripts/install-mkcert.sh | bash
+
+# Gitee（国内推荐）
+curl -fsSL https://raw.giteeusercontent.com/duhongming/blog/raw/main/local-https-with-mkcert/scripts/install-mkcert.sh | bash
+```
+
+- Windows（PowerShell，使用 winget / scoop / choco 安装 mkcert，Windows 自带 `certutil`）：
+
+```powershell
+# GitHub
+irm https://raw.githubusercontent.com/duhongming1990/blog/refs/heads/main/local-https-with-mkcert/scripts/install-mkcert.ps1 | iex
+
+# Gitee（国内推荐）
+irm https://raw.giteeusercontent.com/duhongming/blog/raw/main/local-https-with-mkcert/scripts/install-mkcert.ps1 | iex
+```
+
+也可以克隆仓库后，在 `local-https-with-mkcert` 目录下直接执行：
 
 ```bash
 bash scripts/install-mkcert.sh
 ```
-
-- Windows（PowerShell，使用 winget / scoop / choco 安装 mkcert，Windows 自带 `certutil`）：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\install-mkcert.ps1
