@@ -77,7 +77,7 @@ mkcert -CAROOT
 ```
 
 ### 3.2 签发证书
-里直接一次性签发我们需要的域名：`mkcert.learn`，也可以追加泛域名
+这里直接一次性签发我们需要的域名：`mkcert.learn`，也可以追加泛域名
 
 ```bash
 mkcert -key-file mkcert.learn-key.pem -cert-file mkcert.learn.pem "mkcert.learn" "*.mkcert.learn"
@@ -92,14 +92,70 @@ mkcert -key-file mkcert.learn-key.pem -cert-file mkcert.learn.pem "mkcert.learn"
 mkdir certs
 ```
 
-## 4 方案一：Nginx 配置（TLS 终止）
+## 4 方案一：Nginx 配置
 
 架构链路：浏览器 → `https://nginx.mkcert.learn` → Nginx 解密 TLS → 后端 `http://127.0.0.1:80`
 
+示例目录：[nginx-https/](nginx-https/)
+
+核心配置：
+
+- `docker-compose.yaml`：使用 `nginx:latest`，`network_mode: host`，挂载 `./conf.d` 和只读证书目录 `./certs`；
+- `conf.d/default.conf`：
+  - 80 端口将 HTTP 请求 301 跳转到 HTTPS；
+  - 443 端口开启 `ssl`，加载 `nginx.mkcert.learn.pem` 和 `nginx.mkcert.learn-key.pem`；
+  - 启用 TLSv1.2 / TLSv1.3，配置加密套件；
+  - 默认返回 Nginx 欢迎页，注释中给出了反向代理后端服务及 `X-Forwarded-*` 请求头的写法，接入 code-server / OpenClaw 时取消注释即可。
+
+使用步骤：
+
+```bash
+# 1. 添加 hosts
+sudo sh -c 'echo "127.0.0.1 nginx.mkcert.learn" >> /etc/hosts'
+
+# 2. 生成证书
+mkdir certs && cd certs
+mkcert -key-file nginx.mkcert.learn-key.pem -cert-file nginx.mkcert.learn.pem "nginx.mkcert.learn" "*.nginx.mkcert.learn"
+cd ..
+
+# 3. 启动容器
+docker compose up -d
+```
+
+浏览器验证：`https://nginx.mkcert.learn/`，证书受信任、无告警。
+
+![Nginx 测试结果](nginx-https/result.png)
 
 ## 5 方案二：OpenResty 配置
 
-OpenResty 底层兼容 Nginx，HTTPS、反向代理基础配置和 Nginx 完全一致，优势是可以嵌入 Lua 在网关实现自定义逻辑。
+OpenResty 底层兼容 Nginx，HTTPS、反向代理基础配置和 Nginx 完全一致，优势是可以在网关层嵌入 Lua 实现自定义逻辑。
+
+示例目录：[openresty-https/](openresty-https/)
+
+与 Nginx 方案的差异：
+
+- 镜像使用 `openresty/openresty:latest`；
+- 默认站点根目录为 `/usr/local/openresty/nginx/html`；
+- 证书域名为 `openresty.mkcert.learn` / `*.openresty.mkcert.learn`。
+
+使用步骤：
+
+```bash
+# 1. 添加 hosts
+sudo sh -c 'echo "127.0.0.1 openresty.mkcert.learn" >> /etc/hosts'
+
+# 2. 生成证书
+mkdir certs && cd certs
+mkcert -key-file openresty.mkcert.learn-key.pem -cert-file openresty.mkcert.learn.pem "openresty.mkcert.learn" "*.openresty.mkcert.learn"
+cd ..
+
+# 3. 启动容器
+docker compose up -d
+```
+
+浏览器验证：`https://openresty.mkcert.learn/`。
+
+![OpenResty 测试结果](openresty-https/result.png)
 
 ## 6 方案三：Traefik 配置（文件证书模式，容器优先）
 
@@ -107,29 +163,67 @@ OpenResty 底层兼容 Nginx，HTTPS、反向代理基础配置和 Nginx 完全�
 > 注意：这里不使用 Traefik ACME 自动证书，而是用 file provider 加载 mkcert 本地证书，适配内网域名，适合同时托管 code-server、openclaw。
 >
 
+示例目录：[traefik-https/](traefik-https/)
+
+核心配置：
+
+- `docker-compose.yaml`：
+  - 同时启用 Docker provider（`--providers.docker=true`）和文件 provider（`--providers.file.directory=/etc/traefik/dynamic`）；
+  - 定义 `web`（80）和 `websecure`（443，开启 TLS）两个入口；
+  - 挂载 Docker socket、`./certs:/certs:ro` 和 `./dynamic:/etc/traefik/dynamic:ro`；
+  - 通过容器 labels 声明路由：`dashboard.traefik.mkcert.learn` 指向 `api@internal` 仪表盘，`whoami.traefik.mkcert.learn` 指向 `whoami` 服务；
+- `dynamic/tls.yml`：声明 `/certs/traefik.mkcert.learn.pem` 与对应私钥，供 file provider 加载。
+
+使用步骤：
+
+```bash
+# 1. 添加 hosts
+sudo sh -c 'echo "127.0.0.1 dashboard.traefik.mkcert.learn" >> /etc/hosts'
+sudo sh -c 'echo "127.0.0.1 whoami.traefik.mkcert.learn" >> /etc/hosts'
+
+# 2. 生成证书
+mkdir -p certs && cd certs
+mkcert -key-file traefik.mkcert.learn-key.pem -cert-file traefik.mkcert.learn.pem "traefik.mkcert.learn" "*.traefik.mkcert.learn"
+cd ..
+
+# 3. 启动容器
+docker compose up -d
+```
+
+浏览器验证：
+
+- Dashboard：`https://dashboard.traefik.mkcert.learn/`
+
+![Traefik Dashboard 测试结果](traefik-https/dashboard.png)
+
+- Whoami：`https://whoami.traefik.mkcert.learn/`
+
+![Traefik Whoami 测试结果](traefik-https/whoami.png)
 
 ## 7 本地 Hosts 解析（必做）
 
-修改 hosts，把域名指向本机 127.0.0.1
+修改 hosts，将示例域名指向本机 127.0.0.1：
 
 ```
-127.0.0.1 vscode.local
-127.0.0.1 openclaw.local
+127.0.0.1 nginx.mkcert.learn
+127.0.0.1 openresty.mkcert.learn
+127.0.0.1 dashboard.traefik.mkcert.learn
+127.0.0.1 whoami.traefik.mkcert.learn
 ```
 
 - Windows：`C:\Windows\System32\drivers\etc\hosts`
 - macOS / Linux：`/etc/hosts`
 
-修改完成后，浏览器访问 `https://vscode.local`、`https://openclaw.local`，进入安全上下文，剪贴板、OpenClaw 对外访问、VSCode Web 全部正常可用。
+修改完成后，浏览器访问上述 HTTPS 域名即可进入安全上下文。实际接入 code-server / OpenClaw 时，把对应域名替换进去即可，剪贴板、OpenClaw 对外访问、VSCode Web 全部正常可用。
 
 ## 8 验证证书是否正常
 
-```
+```bash
 # 查看证书信息
-openssl x509 -in ~/ssl/local/vscode.local.pem -text -noout
+openssl x509 -in local-https-with-mkcert/nginx-https/certs/nginx.mkcert.learn.pem -text -noout
 
 # curl 测试
-curl -v https://vscode.local
+curl -v https://nginx.mkcert.learn
 ```
 
 正常情况不会报 SSL 证书警告。
