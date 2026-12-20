@@ -1,0 +1,8 @@
+services:
+  nginx:
+    image: nginx:latest
+    volumes:
+      - ./conf.d:/etc/nginx/conf.d
+      - ./certs:/etc/nginx/certs:ro
+    network_mode: host
+    restart: always

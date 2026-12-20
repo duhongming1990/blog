@@ -1,0 +1,4 @@
+tls:
+  certificates:
+    - certFile: /certs/traefik.mkcert.learn.pem
+      keyFile: /certs/traefik.mkcert.learn-key.pem
