@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="470" viewBox="0 0 960 470" font-family="'Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0D1728"/><stop offset="1" stop-color="#070C15"/>
+    </linearGradient>
+    <pattern id="grid2" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#94A3B8" stroke-opacity=".07"/>
+    </pattern>
+    <marker id="arr2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#22D3EE"/>
+    </marker>
+  </defs>
+  <rect width="960" height="470" rx="18" fill="url(#bg2)"/>
+  <rect width="960" height="470" rx="18" fill="url(#grid2)"/>
+  <rect x="0" y="0" width="960" height="3" fill="#22D3EE"/>
+
+  <text x="30" y="40" font-size="20" font-weight="700" fill="#F7FAFD">macvlan 网络与测试环境地址规划</text>
+  <text x="30" y="62" font-size="12" fill="#94A3B8">容器在局域网中拥有独立 IP；网段 / 网关 / 网卡由 scripts/start.* 自动识别，测试地址通过根目录 .env 覆盖</text>
+
+  <!-- LAN -->
+  <rect x="330" y="86" width="300" height="58" rx="12" fill="#0F1B2E" stroke="#334155"/>
+  <text x="346" y="110" font-size="13" font-weight="700" fill="#E7EEF8">局域网 · 交换机 / 路由器</text>
+  <text x="346" y="130" font-size="11" fill="#A9B7C9">网段 192.168.128.0/17 · 网关 192.168.128.1</text>
+  <path d="M480 144 V174" stroke="#22D3EE" stroke-width="2" marker-end="url(#arr2)" stroke-dasharray="3 4"/>
+
+  <!-- host -->
+  <rect x="30" y="180" width="230" height="92" rx="12" fill="#0F1B2E" stroke="#22D3EE" stroke-opacity=".55"/>
+  <text x="46" y="206" font-size="13" font-weight="700" fill="#7DD3FC">Docker 宿主机</text>
+  <text x="46" y="228" font-size="11" fill="#A9B7C9">eth0：192.168.192.10/17（示例）</text>
+  <text x="46" y="248" font-size="11" fill="#A9B7C9">宿主机不能直接访问本机容器 IP</text>
+
+  <!-- macvlan bus -->
+  <rect x="286" y="180" width="644" height="94" rx="12" fill="#0B1424" stroke="#34D399" stroke-opacity=".55"/>
+  <text x="302" y="204" font-size="13" font-weight="700" fill="#6EE7B7">外部 macvlan 网络 lan-macvlan（parent = eth0）</text>
+  <path d="M260 226 H286" stroke="#22D3EE" stroke-width="2" marker-end="url(#arr2)"/>
+
+  <!-- containers -->
+  <g font-size="11">
+    <rect x="302" y="216" width="118" height="46" rx="9" fill="#0F1B2E" stroke="#22D3EE" stroke-opacity=".5"/>
+    <text x="312" y="235" font-weight="700" fill="#E7EEF8">AdGuardHome</text>
+    <text x="312" y="252" fill="#7DD3FC">192.168.193.10</text>
+
+    <rect x="430" y="216" width="118" height="46" rx="9" fill="#0F1B2E" stroke="#22D3EE" stroke-opacity=".5"/>
+    <text x="440" y="235" font-weight="700" fill="#E7EEF8">SmartDNS</text>
+    <text x="440" y="252" fill="#7DD3FC">192.168.193.20</text>
+
+    <rect x="558" y="216" width="118" height="46" rx="9" fill="#0F1B2E" stroke="#34D399" stroke-opacity=".55"/>
+    <text x="568" y="235" font-weight="700" fill="#E7EEF8">PowerDNS</text>
+    <text x="568" y="252" fill="#6EE7B7">192.168.193.30</text>
+
+    <rect x="686" y="216" width="112" height="46" rx="9" fill="#0F1B2E" stroke="#334155"/>
+    <text x="696" y="235" font-weight="700" fill="#E7EEF8">PDNS-Admin</text>
+    <text x="696" y="252" fill="#A9B7C9">192.168.193.31</text>
+
+    <rect x="806" y="216" width="112" height="46" rx="9" fill="#0F1B2E" stroke="#334155"/>
+    <text x="816" y="235" font-weight="700" fill="#E7EEF8">phpMyAdmin</text>
+    <text x="816" y="252" fill="#A9B7C9">192.168.193.32</text>
+  </g>
+
+  <text x="302" y="296" font-size="10.5" fill="#94A3B8">DNS 53/udp,tcp · Web/API 80/tcp · 容器 IP 可在根目录 .env 中通过 *_IP 覆盖</text>
+
+  <!-- internal bridge -->
+  <rect x="286" y="326" width="644" height="100" rx="12" fill="#0F1B2E" stroke="#F59E0B" stroke-opacity=".45"/>
+  <text x="302" y="352" font-size="13" font-weight="700" fill="#FCD34D">内部 bridge 网络 pdns_pdns-mysql（172.6.0.0/16，不暴露到局域网）</text>
+  <g font-size="11" fill="#C7D2E2">
+    <rect x="302" y="364" width="122" height="42" rx="8" fill="#0B1424" stroke="#334155"/>
+    <text x="314" y="389">MariaDB（数据卷）</text>
+    <rect x="438" y="364" width="118" height="42" rx="8" fill="#0B1424" stroke="#334155"/>
+    <text x="450" y="389">pdns-mysql-slave</text>
+    <rect x="570" y="364" width="140" height="42" rx="8" fill="#0B1424" stroke="#334155"/>
+    <text x="582" y="389">pdns-recursor-mysql</text>
+    <text x="726" y="380" font-size="10.5" fill="#94A3B8">master / admin / phpMyAdmin</text>
+    <text x="726" y="397" font-size="10.5" fill="#94A3B8">同时挂接 macvlan + 内部 bridge</text>
+  </g>
+
+  <text x="30" y="312" font-size="10.5" fill="#94A3B8">说明：测试环境三台服务跑在同一台</text>
+  <text x="30" y="330" font-size="10.5" fill="#94A3B8">Docker 主机；生产可分别部署到三台主机，</text>
+  <text x="30" y="348" font-size="10.5" fill="#94A3B8">只要处于同一二层网段即可互通。</text>
+</svg>

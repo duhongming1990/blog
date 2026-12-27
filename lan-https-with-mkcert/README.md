@@ -22,6 +22,10 @@
 
 整体架构分层清晰：**接入层（AdGuardHome）→ 分流层（SmartDNS）→ 私有权威层（PowerDNS）**，职责解耦，方便后续扩容与故障排查。
 
+![局域网 DNS + HTTPS 整体架构](assets/architecture.svg)
+
+
+
 ## 2 组件简介
 
 ### 2.1 PowerDNS
@@ -46,7 +50,7 @@ PowerDNS 是开源 DNS 套件，包含 `pdns-server`（权威服务）、`pdns-r
 lan-https-with-mkcert/
 ├── README.md
 ├── .env.example                      # 可选的网络 / IP / 凭据覆盖示例
-├── assets/                           # 说明截图（验证结果）与微信公众号封面（wechat-cover-*）
+├── assets/                           # SVG 示意图、验证截图与微信公众号封面（wechat-cover-*）
 ├── scripts/
 │   ├── start.sh                      # Linux 一键启动（自动识别网段）
 │   └── start.ps1                     # Windows 一键启动（自动识别网段）
@@ -75,6 +79,10 @@ lan-https-with-mkcert/
 
 使用 macvlan 后，每个容器在局域网里都是一台独立主机：有自己的 MAC 与 IP，不需要把 53/80 等端口映射到宿主机，减少端口冲突；代价是 **宿主机本身无法直接访问自己创建的 macvlan 容器 IP**（Linux macvlan 的固有特性），测试请从局域网其他设备发起。
 
+![macvlan 网络与测试环境地址规划](assets/macvlan-network.svg)
+
+
+
 脚本的自动识别逻辑：
 
 1. 找到 IPv4 默认路由对应的网卡与网关（Linux：`ip -4 route show default`；Windows：`Get-NetRoute -DestinationPrefix 0.0.0.0/0`，自动跳过 WSL/vEthernet/Docker/VPN 等虚拟网卡）；
@@ -99,6 +107,10 @@ lan-https-with-mkcert/
 - AdGuardHome 的 `upstream_dns` → `SMARTDNS_IP`；
 - SmartDNS 的 `server __PDNS_IP__ -group power-dns -exclude-default-group` → `PDNS_IP`；
 - PowerDNS 的 `PDNS_webserver_allow_from` → `检测到的网段,172.6.0.0/16`。
+
+![Split DNS 解析流程](assets/dns-resolution-flow.svg)
+
+
 
 如果自动分配的地址与局域网里已有设备冲突，或默认路由网卡不是要使用的网卡，可在仓库根目录创建 `.env`（已被 Git 忽略）覆盖；测试环境（避开线上 `192.168.192.10/.20/.30`）可使用如下配置：
 

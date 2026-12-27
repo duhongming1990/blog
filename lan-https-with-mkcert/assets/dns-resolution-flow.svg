@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420" viewBox="0 0 960 420" font-family="'Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif">
+  <defs>
+    <linearGradient id="bg3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0D1728"/><stop offset="1" stop-color="#070C15"/>
+    </linearGradient>
+    <pattern id="grid3" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#94A3B8" stroke-opacity=".07"/>
+    </pattern>
+    <marker id="arrg3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#34D399"/>
+    </marker>
+    <marker id="arro3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#F59E0B"/>
+    </marker>
+  </defs>
+  <rect width="960" height="420" rx="18" fill="url(#bg3)"/>
+  <rect width="960" height="420" rx="18" fill="url(#grid3)"/>
+  <rect x="0" y="0" width="960" height="3" fill="#22D3EE"/>
+
+  <text x="30" y="40" font-size="20" font-weight="700" fill="#F7FAFD">Split DNS 解析流程</text>
+  <text x="30" y="62" font-size="12" fill="#94A3B8">私有域 *.home 走 PowerDNS 权威解析，公网域名交由上游 DNS 分流</text>
+
+  <!-- lane 1: private -->
+  <rect x="24" y="86" width="912" height="148" rx="14" fill="#0B1424" stroke="#34D399" stroke-opacity=".4"/>
+  <text x="44" y="112" font-size="12" font-weight="700" fill="#6EE7B7">私有域查询：adguard-home.home / smart-dns.home / power-dns.home</text>
+
+  <rect x="44" y="128" width="124" height="62" rx="10" fill="#0F1B2E" stroke="#334155"/>
+  <text x="60" y="153" font-size="12.5" font-weight="700" fill="#E7EEF8">客户端</text>
+  <text x="60" y="172" font-size="10.5" fill="#94A3B8">DNS 查询</text>
+
+  <rect x="222" y="128" width="170" height="62" rx="10" fill="#0F1B2E" stroke="#22D3EE" stroke-opacity=".55"/>
+  <text x="238" y="153" font-size="12.5" font-weight="700" fill="#E7EEF8">AdGuardHome</text>
+  <text x="238" y="172" font-size="10.5" fill="#7DD3FC">192.168.193.10:53</text>
+
+  <rect x="446" y="128" width="170" height="62" rx="10" fill="#0F1B2E" stroke="#22D3EE" stroke-opacity=".55"/>
+  <text x="462" y="153" font-size="12.5" font-weight="700" fill="#E7EEF8">SmartDNS</text>
+  <text x="462" y="172" font-size="10.5" fill="#7DD3FC">命中 power-dns 分组</text>
+
+  <rect x="670" y="128" width="246" height="62" rx="10" fill="#0F1B2E" stroke="#34D399" stroke-opacity=".55"/>
+  <text x="686" y="147" font-size="11.5" font-weight="700" fill="#6EE7B7">PowerDNS · home 权威域</text>
+  <text x="686" y="163" font-size="10" fill="#A9B7C9">adguard-home → 192.168.193.10</text>
+  <text x="686" y="179" font-size="10" fill="#A9B7C9">smart-dns → .20 · power-dns → .30</text>
+
+  <path d="M176 159 H216" stroke="#34D399" stroke-width="2" marker-end="url(#arrg3)"/>
+  <path d="M400 159 H440" stroke="#34D399" stroke-width="2" marker-end="url(#arrg3)"/>
+  <path d="M624 159 H664" stroke="#34D399" stroke-width="2" marker-end="url(#arrg3)"/>
+
+  <text x="44" y="216" font-size="10.5" fill="#A9B7C9">规则：nameserver /home/power-dns → 命中 power-dns 分组 → 转发到 PowerDNS 的 home 域</text>
+
+  <!-- lane 2: public -->
+  <rect x="24" y="252" width="912" height="148" rx="14" fill="#0B1424" stroke="#F59E0B" stroke-opacity=".4"/>
+  <text x="44" y="278" font-size="12" font-weight="700" fill="#FCD34D">公网域名查询：www.baidu.com 等</text>
+
+  <rect x="44" y="294" width="124" height="62" rx="10" fill="#0F1B2E" stroke="#334155"/>
+  <text x="60" y="319" font-size="12.5" font-weight="700" fill="#E7EEF8">客户端</text>
+  <text x="60" y="338" font-size="10.5" fill="#94A3B8">DNS 查询</text>
+
+  <rect x="222" y="294" width="170" height="62" rx="10" fill="#0F1B2E" stroke="#22D3EE" stroke-opacity=".55"/>
+  <text x="238" y="319" font-size="12.5" font-weight="700" fill="#E7EEF8">AdGuardHome</text>
+  <text x="238" y="338" font-size="10.5" fill="#7DD3FC">192.168.193.10:53</text>
+
+  <rect x="446" y="294" width="170" height="62" rx="10" fill="#0F1B2E" stroke="#22D3EE" stroke-opacity=".55"/>
+  <text x="462" y="319" font-size="12.5" font-weight="700" fill="#E7EEF8">SmartDNS</text>
+  <text x="462" y="338" font-size="10.5" fill="#7DD3FC">命中 Default 分组</text>
+
+  <rect x="670" y="294" width="246" height="62" rx="10" fill="#0F1B2E" stroke="#F59E0B" stroke-opacity=".55"/>
+  <text x="686" y="313" font-size="11.5" font-weight="700" fill="#FCD34D">公网上游 DNS</text>
+  <text x="686" y="329" font-size="10" fill="#A9B7C9">223.6.6.6 · 8.8.8.8</text>
+  <text x="686" y="345" font-size="10" fill="#A9B7C9">114.114.114.114</text>
+
+  <path d="M176 325 H216" stroke="#F59E0B" stroke-width="2" marker-end="url(#arro3)"/>
+  <path d="M400 325 H440" stroke="#F59E0B" stroke-width="2" marker-end="url(#arro3)"/>
+  <path d="M624 325 H664" stroke="#F59E0B" stroke-width="2" marker-end="url(#arro3)"/>
+
+  <text x="44" y="382" font-size="10.5" fill="#A9B7C9">规则：未匹配私有域 → 命中 Default 分组 → 并发查询公网上游（223.6.6.6 / 8.8.8.8 / 114.114.114.114）</text>
+</svg>
