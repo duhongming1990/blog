@@ -1,0 +1,27 @@
+# SmartDNS —— macvlan 部署
+# 由 scripts/start.sh（Linux）或 scripts/start.ps1（Windows）自动完成：
+#   识别网段 → 创建 macvlan 网络 → 渲染配置 → 生成 .env → 启动容器
+services:
+  smartdns:
+    image: pymumu/smartdns:latest
+    container_name: smartdns
+    restart: always
+    # pull_policy: always
+    environment:
+      # BusyBox 下 POSIX 格式设置 TZ 时区配置
+      - TZ=${TZ:-CST-8}
+    volumes:
+      # 主配置（由 smartdns.conf.tmpl 渲染生成）
+      - ./data/etc/smartdns:/etc/smartdns
+      # 数据库
+      - ./data/var/lib/smartdns:/var/lib/smartdns
+      # 日志
+      - ./data/var/log/smartdns:/var/log/smartdns
+    networks:
+      lan:
+        ipv4_address: ${SMARTDNS_IP:?SMARTDNS_IP 未设置，请通过 scripts/start 启动或自行写入 .env}
+
+networks:
+  lan:
+    external: true
+    name: ${MACVLAN_NETWORK:-lan-macvlan}

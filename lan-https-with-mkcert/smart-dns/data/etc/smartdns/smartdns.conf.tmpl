@@ -1,0 +1,42 @@
+# https://pymumu.github.io/smartdns/config/basic-config/ 
+bind 0.0.0.0:53
+# Ali DNS
+#server 223.5.5.5
+server 223.6.6.6
+# Google DNS
+#server 8.8.4.4
+server 8.8.8.8
+# 114DNS
+server 114.114.114.114
+#server 114.114.115.115
+
+
+# https://pymumu.github.io/smartdns/config/domain-address/
+hosts-file /etc/hosts
+
+
+# https://pymumu.github.io/smartdns/config/dashboard/ 
+plugin smartdns_ui.so
+smartdns-ui.ip http://0.0.0.0:80
+# Web UI 登录凭据（由 scripts/start.* 按根目录 .env 渲染）
+smartdns-ui.user __SMARTDNS_UI_USER__
+smartdns-ui.password __SMARTDNS_UI_PASSWORD__
+data-dir /var/lib/smartdns
+
+# https://pymumu.github.io/smartdns/config/security/
+audit-enable yes
+audit-num 16
+audit-size 16M
+audit-file /var/log/smartdns/smartdns-audit.log
+
+# https://pymumu.github.io/smartdns/config/resolv-dnsmasq-lease/
+mdns-lookup yes
+
+# https://pymumu.github.io/smartdns/config/cache/
+serve-expired-reply-ttl 60
+
+server __PDNS_IP__ -group power-dns -exclude-default-group
+nameserver /home/power-dns
+
+address /duhongming.top/#6
+

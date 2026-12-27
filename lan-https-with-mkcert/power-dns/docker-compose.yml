@@ -1,0 +1,155 @@
+# PowerDNS + MariaDB + PowerDNS-Admin + phpMyAdmin —— macvlan 部署
+#
+# 网络分层：
+#   - pdns-mysql：内部 bridge（172.6.0.0/16），数据库、主从同步、递归、Web 后端互访
+#   - lan：外部 macvlan（由 scripts/start.* 创建），只挂对外提供服务的三个容器：
+#       pdns-mysql-master : DNS 53/udp+tcp + Web API 80
+#       pdns-admin-mysql  : Web 管理界面 80（通过挂载 Caddyfile.tpl 覆盖容器内 Caddy 监听端口）
+#       phpmyadmin        : Web 管理界面 80
+#
+# 项目名固定为 pdns，保证旧部署的容器名/网络名（pdns_pdns-mysql）/
+# 数据卷名（pdns_mariadb）与原来保持一致，迁移时数据不丢。
+name: pdns
+
+services:
+
+  pdns-recursor-mysql:
+    image: pschiffe/pdns-recursor:${RECURSOR_TAG:-latest}
+    restart: unless-stopped
+    networks:
+      - pdns-mysql
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+    ulimits:
+      nofile:
+        soft: 10000
+        hard: 10000
+
+  mariadb:
+    image: mariadb:lts-ubi
+    restart: unless-stopped
+    networks:
+      pdns-mysql:
+        aliases:
+          - db
+          - mysql
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - mariadb:/var/lib/mysql:Z
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-my-secret-pw}
+    healthcheck:
+      test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+      timeout: 10s
+      retries: 5
+
+  phpmyadmin:
+    image: phpmyadmin:5
+    restart: unless-stopped
+    networks:
+      pdns-mysql:
+      lan:
+        ipv4_address: ${PHPMYADMIN_IP:?PHPMYADMIN_IP 未设置，请通过 scripts/start 启动或自行写入 .env}
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+    healthcheck:
+      test: ['CMD', 'curl', '-fsSL', 'http://127.0.0.1:80']
+      timeout: 10s
+      retries: 5
+
+  pdns-mysql-master:
+    image: pschiffe/pdns-mysql:${PDNS_MYSQL_TAG:-latest}
+    hostname: ns1.example.com
+    restart: unless-stopped
+    networks:
+      pdns-mysql:
+        ipv4_address: 172.6.0.20
+        aliases:
+          - pdns
+      lan:
+        ipv4_address: ${PDNS_IP:?PDNS_IP 未设置，请通过 scripts/start 启动或自行写入 .env}
+    extra_hosts:
+      - 'ns1.example.com:172.6.0.20'
+      - 'ns2.example.com:172.6.0.21'
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+    environment:
+      - PDNS_gmysql_password=${MYSQL_ROOT_PASSWORD:-my-secret-pw}
+      - PDNS_primary=yes
+      - PDNS_api=yes
+      - PDNS_api_key=${PDNS_API_KEY:-secret}
+      - PDNS_webserver=yes
+      - PDNS_webserver_address=0.0.0.0
+      - PDNS_webserver_port=80
+      - PDNS_webserver_allow_from=${PDNS_WEBSERVER_ALLOW_FROM:?PDNS_WEBSERVER_ALLOW_FROM 未设置，请通过 scripts/start 启动或自行写入 .env}
+      - PDNS_version_string=anonymous
+      - PDNS_default_ttl=1500
+      - PDNS_allow_axfr_ips=172.6.0.21
+      - PDNS_only_notify=172.6.0.21
+    depends_on:
+      - mariadb
+
+  pdns-mysql-slave:
+    image: pschiffe/pdns-mysql:${PDNS_MYSQL_TAG:-latest}
+    hostname: ns2.example.com
+    restart: unless-stopped
+    networks:
+      pdns-mysql:
+        ipv4_address: 172.6.0.21
+    extra_hosts:
+      - 'ns1.example.com:172.6.0.20'
+      - 'ns2.example.com:172.6.0.21'
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+    environment:
+      - PDNS_gmysql_dbname=powerdnsslave
+      - PDNS_gmysql_password=${MYSQL_ROOT_PASSWORD:-my-secret-pw}
+      - PDNS_secondary=yes
+      - PDNS_autosecondary=yes
+      - PDNS_webserver=yes
+      - PDNS_webserver_address=0.0.0.0
+      - PDNS_webserver_allow_from=172.6.0.0/16
+      - PDNS_version_string=anonymous
+      - PDNS_disable_axfr=yes
+      - PDNS_allow_notify_from=172.6.0.20
+      - SUPERMASTER_IPS=172.6.0.20
+    depends_on:
+      - mariadb
+      - pdns-mysql-master
+
+  pdns-admin-mysql:
+    image: pschiffe/pdns-admin
+    restart: unless-stopped
+    networks:
+      pdns-mysql:
+        aliases:
+          - pdns-admin
+      lan:
+        ipv4_address: ${PDNS_ADMIN_IP:?PDNS_ADMIN_IP 未设置，请通过 scripts/start 启动或自行写入 .env}
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ./Caddyfile.tpl:/Caddyfile.tpl:ro
+    environment:
+      - PDNS_ADMIN_SQLA_DB_PASSWORD=${PDNS_ADMIN_SQLA_DB_PASSWORD:-my-secret-pw}
+      - PDNS_ADMIN_SECRET_KEY=${PDNS_ADMIN_SECRET_KEY:?PDNS_ADMIN_SECRET_KEY 未设置，请通过 scripts/start 启动或自行写入 .env}
+      - PDNS_ADMIN_SALT=${PDNS_ADMIN_SALT:?PDNS_ADMIN_SALT 未设置，请通过 scripts/start 启动或自行写入 .env}
+      - PDNS_API_URL=http://pdns:80/
+      - PDNS_VERSION=5.0.5
+      - PDNS_API_KEY=${PDNS_API_KEY:-secret}
+    depends_on:
+      - mariadb
+      - pdns-mysql-master
+
+networks:
+  pdns-mysql:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.6.0.0/16
+          gateway: 172.6.0.1
+  lan:
+    external: true
+    name: ${MACVLAN_NETWORK:-lan-macvlan}
+
+volumes:
+  mariadb:

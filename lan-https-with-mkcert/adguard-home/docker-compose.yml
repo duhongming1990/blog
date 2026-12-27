@@ -1,0 +1,22 @@
+# AdGuardHome —— macvlan 部署
+# 由 scripts/start.sh（Linux）或 scripts/start.ps1（Windows）自动完成：
+#   识别网段 → 创建 macvlan 网络 → 渲染配置 → 生成 .env → 启动容器
+# 手动启动前请先确保 .env 存在（见根目录 .env.example）和 macvlan 网络已创建。
+services:
+  adguardhome:
+    image: adguard/adguardhome:latest
+    container_name: adguardhome
+    restart: always
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+    volumes:
+      - ./conf:/opt/adguardhome/conf
+      - ./work:/opt/adguardhome/work
+    networks:
+      lan:
+        ipv4_address: ${ADGUARD_IP:?ADGUARD_IP 未设置，请通过 scripts/start 启动或自行写入 .env}
+
+networks:
+  lan:
+    external: true
+    name: ${MACVLAN_NETWORK:-lan-macvlan}

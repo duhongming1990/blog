@@ -1,0 +1,6 @@
+# 生成的运行时配置（由 scripts/start.* 按当前网络渲染）
+adguard-home/conf/AdGuardHome.yaml
+adguard-home/work/
+smart-dns/data/etc/smartdns/smartdns.conf
+smart-dns/data/var/
+power-dns/.env
