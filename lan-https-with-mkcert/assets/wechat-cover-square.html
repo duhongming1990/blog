@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:383px;height:383px;overflow:hidden}
+  body{font-family:"Noto Sans CJK SC","WenQuanYi Zen Hei",sans-serif;-webkit-font-smoothing:antialiased}
+  .stage{position:relative;width:383px;height:383px;overflow:hidden;color:#E7EEF8;
+    background:
+      radial-gradient(360px 280px at 50% -10%, rgba(34,211,238,.22), transparent 62%),
+      radial-gradient(320px 260px at 50% 108%, rgba(52,211,153,.16), transparent 60%),
+      linear-gradient(165deg,#0B1424 0%,#0A1220 48%,#060A12 100%);}
+  .grid{position:absolute;inset:0;
+    background-image:linear-gradient(rgba(148,163,184,.06) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(148,163,184,.06) 1px,transparent 1px);
+    background-size:38px 38px;
+    -webkit-mask-image:radial-gradient(300px 320px at 50% 40%,#000 20%,transparent 80%);
+    mask-image:radial-gradient(300px 320px at 50% 40%,#000 20%,transparent 80%);}
+  .edge{position:absolute;left:0;top:0;width:100%;height:3px;
+    background:linear-gradient(90deg,rgba(34,211,238,0),#22D3EE 30%,#34D399 70%,rgba(52,211,153,0));}
+  .top{display:flex;justify-content:center;padding-top:22px}
+  .badge{display:inline-flex;align-items:center;gap:7px;height:25px;padding:0 12px;border-radius:999px;
+    border:1px solid rgba(34,211,238,.38);background:rgba(34,211,238,.09);
+    color:#7DD3FC;font-size:11px;letter-spacing:.12em;font-weight:500}
+  .badge i{width:6px;height:6px;border-radius:50%;background:#34D399;box-shadow:0 0 10px #34D399}
+  .art{width:198px;height:164px;margin:8px auto 0}
+  .copy{text-align:center;margin-top:2px}
+  .kicker{font-size:15px;letter-spacing:.08em;color:#94A3B8;font-weight:500}
+  h1{margin-top:3px;font-size:35px;line-height:1.1;font-weight:900;letter-spacing:.01em;color:#F7FAFD;white-space:nowrap}
+  h1 em{font-style:normal;color:#22D3EE}
+  .sub{margin-top:8px;font-size:12px;color:#A9B7C9;font-weight:500;letter-spacing:.01em;white-space:nowrap}
+  .sub b{color:#E7EEF8;font-weight:700}
+  .sub .x{color:#22D3EE;font-weight:700;padding:0 4px}
+  .chips{display:flex;justify-content:center;gap:7px;margin-top:12px}
+  .chip{display:inline-flex;align-items:center;gap:5px;height:25px;padding:0 9px;border-radius:7px;
+    background:rgba(148,163,184,.07);border:1px solid rgba(148,163,184,.16);
+    font-size:10.5px;color:#A6B5C8;letter-spacing:.03em;white-space:nowrap}
+  .chip b{color:#34D399;font-weight:700;font-size:12px;line-height:1}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="grid"></div><div class="edge"></div>
+
+  <div class="top"><span class="badge"><i></i>局域网 · HTTPS 实战</span></div>
+
+  <div class="art">
+    <svg width="198" height="164" viewBox="0 0 198 164" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="winFill" x1="99" y1="8" x2="99" y2="118" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#22D3EE" stop-opacity=".16"/>
+          <stop offset="1" stop-color="#22D3EE" stop-opacity=".03"/>
+        </linearGradient>
+        <linearGradient id="winStroke" x1="25" y1="10" x2="173" y2="118" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#A5F3FC"/>
+          <stop offset=".55" stop-color="#22D3EE"/>
+          <stop offset="1" stop-color="#2DD4BF"/>
+        </linearGradient>
+        <linearGradient id="lockFill" x1="86" y1="54" x2="112" y2="92" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#A5F3FC"/>
+          <stop offset="1" stop-color="#22D3EE"/>
+        </linearGradient>
+        <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="3" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="softGlow" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="8"/>
+        </filter>
+      </defs>
+
+      <circle cx="99" cy="64" r="72" stroke="#22D3EE" stroke-opacity=".18" stroke-width="1.2" stroke-dasharray="2 7"/>
+      <circle cx="99" cy="64" r="58" stroke="#22D3EE" stroke-opacity=".10" stroke-width="1"/>
+      <circle cx="99" cy="64" r="72" stroke="#34D399" stroke-opacity=".55" stroke-width="1.8" stroke-dasharray="26 460" stroke-linecap="round" transform="rotate(-48 99 64)"/>
+
+      <ellipse cx="99" cy="64" rx="44" ry="48" fill="#22D3EE" fill-opacity=".10" filter="url(#softGlow)"/>
+
+      <!-- browser window -->
+      <rect x="25" y="10" width="148" height="108" rx="10" fill="url(#winFill)" stroke="url(#winStroke)" stroke-width="1.8"/>
+      <path d="M25 27 H173" stroke="#22D3EE" stroke-opacity=".22" stroke-width="1"/>
+      <circle cx="36" cy="18.5" r="2.2" fill="#F87171" fill-opacity=".8"/>
+      <circle cx="43" cy="18.5" r="2.2" fill="#FBBF24" fill-opacity=".8"/>
+      <circle cx="50" cy="18.5" r="2.2" fill="#34D399" fill-opacity=".8"/>
+
+      <rect x="62" y="13.5" width="96" height="11" rx="5.5" fill="#0B1424" fill-opacity=".8" stroke="#22D3EE" stroke-opacity=".25"/>
+      <rect x="69" y="16.4" width="4.4" height="3.4" rx=".8" stroke="#34D399" stroke-width="1.1"/>
+      <path d="M69.9 16.4 V15.2 A1.4 1.4 0 0 1 72.7 15.2 V16.4" stroke="#34D399" stroke-width="1.1" stroke-linecap="round"/>
+      <text x="77" y="21.6" font-family="'DejaVu Sans Mono',monospace" font-size="6.2" fill="#A5F3FC">https://nas.home</text>
+
+      <!-- lock -->
+      <path d="M90 61 V51 A9 9 0 0 1 108 51 V61" stroke="#67E8F9" stroke-width="4" stroke-linecap="round"/>
+      <rect x="85" y="59" width="28" height="23" rx="6" fill="url(#lockFill)"/>
+      <rect x="85" y="59" width="28" height="23" rx="6" stroke="#CFFAFE" stroke-opacity=".55" stroke-width=".8"/>
+      <circle cx="99" cy="68" r="2.4" fill="#06222E"/>
+      <rect x="97.7" y="68" width="2.6" height="6" rx="1.3" fill="#06222E"/>
+
+      <g filter="url(#glow)">
+        <rect x="68" y="93" width="62" height="15" rx="7.5" fill="#34D399" fill-opacity=".12" stroke="#34D399" stroke-opacity=".5"/>
+      </g>
+      <circle cx="77" cy="100.5" r="2" fill="#34D399"/>
+      <text x="83" y="104" font-family="'DejaVu Sans Mono',monospace" font-size="6.2" letter-spacing=".7" fill="#6EE7B7">TRUSTED TLS</text>
+
+      <!-- DNS chain pills -->
+      <g font-family="'Noto Sans Mono','DejaVu Sans Mono',monospace" font-size="6.4" fill="#C7D2E2">
+        <rect x="6" y="138" width="56" height="18" rx="9" fill="#0F1B2E" stroke="#22D3EE" stroke-opacity=".38"/>
+        <circle cx="15" cy="147" r="2" fill="#34D399"/>
+        <text x="20" y="149.4">AdGuard</text>
+
+        <rect x="71" y="138" width="58" height="18" rx="9" fill="#0F1B2E" stroke="#22D3EE" stroke-opacity=".38"/>
+        <circle cx="80" cy="147" r="2" fill="#34D399"/>
+        <text x="85" y="149.4">SmartDNS</text>
+
+        <rect x="138" y="138" width="56" height="18" rx="9" fill="#0F1B2E" stroke="#22D3EE" stroke-opacity=".38"/>
+        <circle cx="147" cy="147" r="2" fill="#34D399"/>
+        <text x="152" y="149.4">PowerDNS</text>
+      </g>
+      <path d="M62 147 H71 M129 147 H138" stroke="#22D3EE" stroke-opacity=".45" stroke-width=".9" stroke-dasharray="1.6 2.4"/>
+    </svg>
+  </div>
+
+  <div class="copy">
+    <div class="kicker">私有 DNS 分层解析 × 本地 CA</div>
+    <h1>局域网可信 <em>HTTPS</em></h1>
+    <div class="sub"><b>AdGuardHome</b><span class="x">·</span><b>SmartDNS</b><span class="x">·</span><b>PowerDNS</b><span class="x">·</span><b>mkcert</b></div>
+  </div>
+
+  <div class="chips">
+    <span class="chip"><b>✓</b>*.home</span>
+    <span class="chip"><b>✓</b>Split DNS</span>
+    <span class="chip"><b>✓</b>广告过滤</span>
+    <span class="chip"><b>✓</b>mkcert CA</span>
+  </div>
+</div>
+</body>
+</html>

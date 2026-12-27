@@ -1,12 +1,12 @@
-# 域网内 HTTPS 实战：AdGuardHome + SmartDNS 分域解析 + PowerDNS + mkcert 根证书分发
+# 局域网内 HTTPS 实战：AdGuardHome + SmartDNS 分域解析 + PowerDNS + mkcert 根证书分发
 
 > LAN HTTPS Practice: AdGuardHome + SmartDNS Split DNS + PowerDNS + mkcert CA Deployment
 
-## 一、背景介绍
+## 1 背景介绍
 
 在自建家庭、实验室局域网中，我们经常部署 NAS、媒体服务、监控面板、开发测试服务等大量自托管 Web 应用。如果直接使用 IP 访问，记忆困难、不方便维护；使用公网域名则需要处理解析、证书，还存在端口暴露、安全风险。
 
-一套更优雅的方案：搭建私有 DNS 体系 + 内网可信 HTTPS。选用私有域 `*.home`（RFC 预留私有后缀，适合内网环境）统一管理所有内网服务：
+一套更优雅的方案：搭建私有 DNS 体系 + 内网可信 HTTPS。选用私有域 `*.home`（适合内网的私有后缀；RFC 8375 标准预留的是 `home.arpa`，本文沿用更易书写的 `.home`）统一管理所有内网服务：
 
 - 内网终端访问 `service.home` 直接解析到内网 IP，流量不出公网；
 - 公网域名按国内、海外分流解析，兼顾访问速度与可用性；
@@ -22,21 +22,21 @@
 
 整体架构分层清晰：**接入层（AdGuardHome）→ 分流层（SmartDNS）→ 私有权威层（PowerDNS）**，职责解耦，方便后续扩容与故障排查。
 
-## 二、组件简介
+## 2 组件简介
 
-### PowerDNS
+### 2.1 PowerDNS
 
-PowerDNS 是开源 DNS 套件，包含 `pdns-server`（权威服务）、`pdns-recursor`（递归解析器）。本文使用 `pdns-server` 作为权威 DNS，托管 `home.` 域，内网主机、服务记录存入 SQLite / PostgreSQL，方便批量管理域名。
+PowerDNS 是开源 DNS 套件，包含 `pdns-server`（权威服务）、`pdns-recursor`（递归解析器）。本文使用 `pdns-server` 作为权威 DNS，托管 `home.` 域，内网主机、服务记录存入数据库（本文部署使用 MariaDB，后端也支持 PostgreSQL 等），方便批量管理域名。
 
-### SmartDNS
+### 2.2 SmartDNS
 
 轻量跨平台 DNS 分流工具，核心能力为按域名规则分组，不同域名匹配不同上游；支持 TCP、DoH、DoT，非常适合做 Split DNS：公网域名分流，私有域名转发至 PowerDNS。
 
-### AdGuardHome
+### 2.3 AdGuardHome
 
 面向家庭局域网的 DNS 网关，支持广告与跟踪拦截、DNS 重写、访问日志、客户端区分。局域网所有设备 DNS 指向 AdGuardHome，AdGuardHome 的上游统一指向 SmartDNS，分流逻辑下沉到 SmartDNS，职责干净。
 
-## 三、安装与配置
+## 3 安装与配置
 
 本节给出可直接运行的部署套件：三个组件分别放在 `adguard-home/`、`smart-dns/`、`power-dns/` 目录，统一改为 **macvlan** 网络，并提供 Linux（Bash）与 Windows（PowerShell）一键启动脚本。脚本会根据当前主机网络自动识别网卡、网段与网关，计算各容器在局域网中的静态 IP，渲染配置后执行 `docker compose up -d`。
 
@@ -46,7 +46,7 @@ PowerDNS 是开源 DNS 套件，包含 `pdns-server`（权威服务）、`pdns-r
 lan-https-with-mkcert/
 ├── README.md
 ├── .env.example                      # 可选的网络 / IP / 凭据覆盖示例
-├── assets/                           # README 说明截图
+├── assets/                           # 说明截图（验证结果）与微信公众号封面（wechat-cover-*）
 ├── scripts/
 │   ├── start.sh                      # Linux 一键启动（自动识别网段）
 │   └── start.ps1                     # Windows 一键启动（自动识别网段）
@@ -81,8 +81,8 @@ lan-https-with-mkcert/
 2. 读取该网卡的 IPv4 地址与掩码前缀，算出网段 CIDR 与广播地址；
 3. 创建（或复用）名为 `lan-macvlan` 的外部 macvlan 网络，`parent` 为上一步识别到的网卡；
 4. 按固定规则分配容器 IP，保证同一局域网内三台主机各自运行脚本时得到一致地址：
-   - 网段前缀 `<= /24`：取网段内第一个 `/24` 的 `.250 ~ .254`；
-   - 网段前缀 `> /24`：取广播地址前的最后 5 个可用地址。
+   - 前缀长度 `<= 24`（网段不小于 `/24`）：取网段内第一个 `/24` 的 `.250 ~ .254`；
+   - 前缀长度 `> 24`（网段小于 `/24`）：取广播地址前的最后 5 个可用地址。
 
 以本实战环境为例：三台主机的网卡地址分别为 `192.168.192.10/17`、`192.168.192.20/17`、`192.168.192.30/17`（线上正在使用，测试不要占用），识别到网段均为 `192.168.128.0/17`、网关 `192.168.128.1`。不覆盖时自动分配为 `192.168.128.250 ~ .254`；本仓库根目录的测试用 `.env`（已被 Git 忽略）将其覆盖为 `192.168.193.x`，当前测试环境配置如下：
 
@@ -145,7 +145,7 @@ sudo ./scripts/start.sh power-dns
 sudo ./scripts/start.sh all
 ```
 
-脚本依次完成：识别网络 → 创建 `lan-macvlan` → 渲染 `*.tmpl` 为实际配置（目标文件已存在时跳过，保留界面里做过的修改）→ 写入各服务目录的 `.env` → `docker compose up -d` → 打印访问地址。常用附加操作：
+脚本依次完成：识别网络 → 创建 `lan-macvlan` → 渲染 `*.tmpl` 为实际配置（目标文件已存在时跳过，保留界面里做过的修改）→ 写入各服务目录的 `.env` → `docker compose up -d` → 初始化 PowerDNS `home` 域记录与 PowerDNS-Admin 管理员账号 → 打印访问地址和默认凭据。常用附加操作：
 
 ```bash
 # 修改了模板、或检测到的网段变化，需要重新生成配置（会覆盖已有配置）
@@ -192,14 +192,14 @@ Windows 脚本与 Linux 脚本的检测、地址分配、配置渲染规则完�
 
 ### 3.6 各组件配置说明
 
-#### AdGuardHome
+#### 3.6.1 AdGuardHome
 
 - 入口：`http://<ADGUARD_IP>`，DNS：`<ADGUARD_IP>:53`；
 - 首次登录：模板内置账号 `admin` / `changeme`，登录后立即在【设置 → 常规设置】修改密码；
 - 配置实际路径：`adguard-home/conf/AdGuardHome.yaml`（由 `AdGuardHome.yaml.tmpl` 渲染）；工作目录 `adguard-home/work/` 保存过滤规则、查询日志与统计；
 - `upstream_dns` 已指向 SmartDNS 容器 IP；广告过滤规则与自定义规则沿用原生产配置，可按需在 Web 界面调整。注意：在 Web 界面修改后的配置不会回写模板，若再次执行 `--force-render` 会恢复模板内容，重要修改建议同步更新 `AdGuardHome.yaml.tmpl`。
 
-#### SmartDNS
+#### 3.6.2 SmartDNS
 
 - 入口：`http://<SMARTDNS_IP>`（Web UI），DNS：`<SMARTDNS_IP>:53`；
 - 配置实际路径：`smart-dns/data/etc/smartdns/smartdns.conf`（由模板渲染）。模板中已设置：
@@ -210,7 +210,7 @@ Windows 脚本与 Linux 脚本的检测、地址分配、配置渲染规则完�
 - 修改配置后热重载：`./smart-dns/reload.sh`（等价于 `docker exec smartdns /bin/sh -c 'kill -HUP 1'`）；
 - 数据目录 `smart-dns/data/var/`（缓存库、审计日志）首次运行自动生成，不随仓库分发。
 
-#### PowerDNS / PowerDNS-Admin / phpMyAdmin
+#### 3.6.3 PowerDNS / PowerDNS-Admin / phpMyAdmin
 
 - 服务与地址：权威 DNS `53` 与 Web API `80` 在 `<PDNS_IP>`；PowerDNS-Admin 在 `http://<PDNS_ADMIN_IP>`；phpMyAdmin 在 `http://<PHPMYADMIN_IP>`；
 - 内部网络：`mariadb`、`pdns-mysql-slave`、`pdns-recursor-mysql` 仅在 `172.6.0.0/16` 内部 bridge 通信；PowerDNS 主从同步的 AXFR 仍走内部地址 `172.6.0.20` / `172.6.0.21`；
@@ -220,9 +220,9 @@ Windows 脚本与 Linux 脚本的检测、地址分配、配置渲染规则完�
 - phpMyAdmin 登录：使用 MariaDB 账号 `root` / `<MYSQL_ROOT_PASSWORD>`（默认为 `my-secret-pw`，可在根目录 `.env` 覆盖）；
 - 默认凭据（MariaDB root / PowerDNS API Key）与原部署一致，全新部署建议在根目录 `.env` 中覆盖 `MYSQL_ROOT_PASSWORD`、`PDNS_ADMIN_SQLA_DB_PASSWORD`、`PDNS_API_KEY` 后首次启动；已有数据卷继续使用原值。
 
-#### 签发 `*.home` 通配证书
+#### 3.6.4 签发 `*.home` 通配证书
 
-DNS 链路就绪后，在一台已安装 mkcert 的机器上为反向代理签发证书（根证书分发见第四节）：
+DNS 链路就绪后，在一台已安装 mkcert 的机器上为反向代理签发证书（根证书分发见第 4 节）：
 
 ```bash
 mkcert -install                                   # 安装本地根 CA
@@ -254,7 +254,7 @@ mkcert -CAROOT                                    # 查看 rootCA.pem 所在目�
    ```
 
 4. **启动新部署**：在三台主机分别执行 3.4 节对应命令；
-5. **切换客户端 DNS**：把路由器 DHCP 下发的 DNS、各主机静态配置的 DNS 从旧地址（如 `192.168.192.10`）改为新的 `<ADGUARD_IP>`（测试环境为 `192.168.193.10`）；如需继续用旧主机名访问，可在 PowerDNS 中更新 `*.home` 记录或在 AdGuardHome 中改写；
+5. **切换客户端 DNS**：把路由器 DHCP 下发的 DNS、各主机静态配置的 DNS 从旧地址（如 `192.168.192.10`）改为新的 `<ADGUARD_IP>`（测试环境为 `192.168.193.10`）；启动脚本已自动把 `adguard-home.home`、`smart-dns.home`、`power-dns.home` 三条记录更新为新地址，其余 `*.home` 记录可在 PowerDNS-Admin 中按需更新；
 6. **验证链路**（**从局域网其他设备执行**，不要在被测容器所在宿主机上测）：
 
    ```bash
@@ -278,7 +278,7 @@ mkcert -CAROOT                                    # 查看 rootCA.pem 所在目�
 
    Windows 可用 `Resolve-DnsName adguard-home.home -Server 192.168.193.10`。
 
-#### 验证结果截图
+#### 3.7.1 验证结果截图
 
 1. **AdGuardHome 查询日志**：`adguard-home.home`、`smart-dns.home`、`power-dns.home` 与公网域名 `www.baidu.com` 均正常处理，内网入口工作正常。
 
@@ -294,15 +294,11 @@ mkcert -CAROOT                                    # 查看 rootCA.pem 所在目�
 
 macvlan 常见问题：宿主机 ping 不通本机容器 IP 属于正常现象；容器网络不通先确认 `parent` 网卡正确、交换机/路由器未开启端口或客户端隔离、无线网卡是否被 AP 隔离；IP 冲突时在根目录 `.env` 覆盖 `*_IP` 后重新执行脚本；修改网段或模板后用 `--force-render` 重新生成配置。
 
+## 4 内网其他电脑 / 移动设备安装 mkcert CA 公钥
 
-
-
-## 四、内网其他电脑 / 移动设备安装 mkcert CA 公钥
-
-> 
 > 安全前置：只分发 `rootCA.pem`（公钥证书）；`rootCA-key.pem` 根私钥严禁分发，一旦泄露内网信任体系完全失效。该 CA 仅用于 `*.home` 内网私有域名，不可用于公网域名。证书建议放在内网静态网页、Samba 提供下载，禁止暴露到公网。
 
-### Windows
+### 4.1 Windows
 
 图形向导（推荐，全局信任）
 
@@ -318,7 +314,7 @@ PowerShell（管理员）
 Import-Certificate -FilePath "C:\path\rootCA.crt" -CertStoreLocation "Cert:\LocalMachine\Root"
 ```
 
-### Linux
+### 4.2 Linux
 
 Debian / Ubuntu
 
@@ -341,7 +337,7 @@ sudo update-ca-trust extract
 - Node.js 可使用环境变量：`NODE_EXTRA_CA_CERTS=/path/rootCA.pem`；
 - 证书链校验：`openssl s_client -connect service.home:443`。
 
-### macOS
+### 4.3 macOS
 
 图形界面
 
@@ -355,20 +351,20 @@ sudo update-ca-trust extract
 sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain rootCA.pem
 ```
 
-### Android
+### 4.4 Android
 
 1. 内网下载 `rootCA.pem`；路径：设置 → 安全与隐私 → 更多安全设置 → 加密与凭据 → 安装证书 → CA 证书，选中文件，命名后安装为**用户证书**；
 2. 限制：Android 11+，用户证书默认不被 Chrome 用于 HTTPS 校验；全局生效需要 root，将证书按哈希命名放入 `/system/etc/security/cacerts/`；
 3. 非 root 备选：Firefox 支持独立导入证书：设置 → 隐私与安全 → 安全 → 证书 → 查看证书 → 证书颁发机构 → 导入。
 
-### iOS / iPadOS
+### 4.5 iOS / iPadOS
 
 1. 内网网页下载证书，系统识别为配置描述文件；
 2. 设置 → 已下载描述文件，完成证书安装；
 3. 必须手动开启信任：设置 → 通用 → 关于本机 → 证书信任设置，打开 mkcert CA 的信任开关；
 4. Safari 正常信任；第三方 App 受 ATS 策略约束，部分 App 不读取系统证书库。
 
-### OpenWrt / 树莓派 等嵌入式设备
+### 4.6 OpenWrt / 树莓派 等嵌入式设备
 
 ```
 opkg install ca-certificates
@@ -378,7 +374,7 @@ update-ca-certificates
 
 老旧 IoT 设备大多不支持自定义根证书，只能看对应应用是否支持单独指定 CA。
 
-## 五、常见问题排查清单（PowerDNS + *.home 场景）
+## 5 常见问题排查清单（PowerDNS + *.home 场景）
 
 1. **证书导入成功，浏览器仍然告警**
    - 确认证书 SAN 包含 `xxx.home` / `*.home`；`nslookup xxx.home` 确认解析结果来自 PowerDNS；
@@ -386,12 +382,15 @@ update-ca-certificates
    - 完全关闭浏览器进程，清除证书缓存重试。
 2. **域名解析异常**
    - 逐级验证 AdGuardHome → SmartDNS → PowerDNS 链路；
-   - 确认主机 `domain-search home` 配置生效，裸域名可以自动补全。
+   - 确认客户端搜索域已配置为 `home`（例如 `/etc/resolv.conf` 中的 `search home`），裸主机名可以自动补全。
 3. **证书有效期**
-mkcert 根证书自带有效期，到期后所有终端需要重新导入新根证书。长期维护内网服务，可以考虑切换 localca 等替代方案。
-4. **批量分发建议**
-Linux /macOS 服务器：Ansible 批量推送；企业终端：MDM 下发证书；普通局域网终端：内网静态页面统一下载。
 
-## 七、收尾
+   mkcert 根证书自带有效期，到期后所有终端需要重新导入新根证书。长期维护内网服务，可以考虑切换 localca 等替代方案。
+
+4. **批量分发建议**
+
+   Linux / macOS 服务器：Ansible 批量推送；企业终端：MDM 下发证书；普通局域网终端：内网静态页面统一下载。
+
+## 6 收尾
 
 DNS 链路稳定跑通、根证书在各终端信任完成后，在 Nginx / OpenResty / Traefik 反向代理配置 HTTPS，加载 mkcert 签发的 `*.home` 证书，即可实现内网所有 `*.home` 服务 HTTPS 访问无安全警告。

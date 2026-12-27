@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:900px;height:383px;overflow:hidden}
+  body{font-family:"Noto Sans CJK SC","WenQuanYi Zen Hei",sans-serif;-webkit-font-smoothing:antialiased}
+  .stage{position:relative;width:900px;height:383px;overflow:hidden;color:#E7EEF8;
+    background:
+      radial-gradient(720px 460px at 88% -6%, rgba(34,211,238,.22), transparent 62%),
+      radial-gradient(640px 420px at 4% 108%, rgba(52,211,153,.16), transparent 60%),
+      linear-gradient(155deg,#0B1424 0%,#0A1220 46%,#060A12 100%);}
+  .grid{position:absolute;inset:0;
+    background-image:linear-gradient(rgba(148,163,184,.06) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(148,163,184,.06) 1px,transparent 1px);
+    background-size:46px 46px;
+    -webkit-mask-image:radial-gradient(680px 480px at 62% 45%,#000 20%,transparent 78%);
+    mask-image:radial-gradient(680px 480px at 62% 45%,#000 20%,transparent 78%);}
+  .edge{position:absolute;left:0;top:0;width:100%;height:3px;
+    background:linear-gradient(90deg,#22D3EE 0%,#2DD4BF 38%,rgba(45,212,191,0) 82%);}
+  .copy{position:absolute;left:54px;top:42px;width:505px}
+  .badge{display:inline-flex;align-items:center;gap:9px;height:30px;padding:0 14px;border-radius:999px;
+    border:1px solid rgba(34,211,238,.38);background:rgba(34,211,238,.09);
+    color:#7DD3FC;font-size:13px;letter-spacing:.14em;font-weight:500}
+  .badge i{width:7px;height:7px;border-radius:50%;background:#34D399;box-shadow:0 0 12px #34D399}
+  .kicker{margin-top:22px;font-size:24px;letter-spacing:.06em;color:#94A3B8;font-weight:500;white-space:nowrap}
+  h1{margin-top:6px;font-size:53px;line-height:1.08;font-weight:900;letter-spacing:.01em;color:#F7FAFD;white-space:nowrap}
+  h1 em{font-style:normal;color:#22D3EE}
+  .sub{margin-top:14px;font-size:17px;color:#A9B7C9;font-weight:500;letter-spacing:0;white-space:nowrap}
+  .sub b{color:#E7EEF8;font-weight:700}
+  .sub .x{color:#22D3EE;font-weight:700;padding:0 5px}
+  .chips{position:absolute;left:54px;top:316px;display:flex;gap:9px}
+  .chip{display:inline-flex;align-items:center;gap:6px;height:29px;padding:0 11px;border-radius:8px;
+    background:rgba(148,163,184,.07);border:1px solid rgba(148,163,184,.16);
+    font-size:12.5px;color:#A6B5C8;letter-spacing:.04em;white-space:nowrap}
+  .chip b{color:#34D399;font-weight:700;font-size:13px;line-height:1}
+  .art{position:absolute;right:14px;top:28px;width:340px;height:322px}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="grid"></div><div class="edge"></div>
+
+  <div class="copy">
+    <span class="badge"><i></i>局域网 · HTTPS 实战</span>
+    <div class="kicker">私有 DNS 分层解析 + 本地可信 CA</div>
+    <h1>局域网可信 <em>HTTPS</em></h1>
+    <div class="sub"><b>AdGuardHome</b><span class="x">→</span><b>SmartDNS</b><span class="x">→</span><b>PowerDNS</b><span class="x">×</span><b>mkcert</b></div>
+  </div>
+
+  <div class="chips">
+    <span class="chip"><b>✓</b>私有域 *.home</span>
+    <span class="chip"><b>✓</b>Split DNS 分流</span>
+    <span class="chip"><b>✓</b>广告过滤</span>
+    <span class="chip"><b>✓</b>本地根 CA</span>
+  </div>
+
+  <div class="art">
+    <svg width="340" height="322" viewBox="0 0 340 322" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="winFill" x1="170" y1="36" x2="170" y2="226" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#22D3EE" stop-opacity=".16"/>
+          <stop offset="1" stop-color="#22D3EE" stop-opacity=".03"/>
+        </linearGradient>
+        <linearGradient id="winStroke" x1="44" y1="40" x2="296" y2="224" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#A5F3FC"/>
+          <stop offset=".55" stop-color="#22D3EE"/>
+          <stop offset="1" stop-color="#2DD4BF"/>
+        </linearGradient>
+        <linearGradient id="lockFill" x1="150" y1="112" x2="196" y2="182" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#A5F3FC"/>
+          <stop offset="1" stop-color="#22D3EE"/>
+        </linearGradient>
+        <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="5" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="softGlow" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="14"/>
+        </filter>
+      </defs>
+
+      <!-- orbit -->
+      <circle cx="170" cy="138" r="130" stroke="#22D3EE" stroke-opacity=".18" stroke-width="1.2" stroke-dasharray="2 9"/>
+      <circle cx="170" cy="138" r="108" stroke="#22D3EE" stroke-opacity=".10" stroke-width="1"/>
+      <circle cx="170" cy="138" r="130" stroke="#34D399" stroke-opacity=".55" stroke-width="2.2" stroke-dasharray="44 780" stroke-linecap="round" transform="rotate(-48 170 138)"/>
+
+      <ellipse cx="170" cy="138" rx="82" ry="90" fill="#22D3EE" fill-opacity=".10" filter="url(#softGlow)"/>
+
+      <!-- browser window -->
+      <rect x="42" y="36" width="256" height="190" rx="16" fill="url(#winFill)" stroke="url(#winStroke)" stroke-width="2.2"/>
+      <path d="M42 66 H298" stroke="#22D3EE" stroke-opacity=".22" stroke-width="1"/>
+      <circle cx="62" cy="51" r="3.6" fill="#F87171" fill-opacity=".8"/>
+      <circle cx="74" cy="51" r="3.6" fill="#FBBF24" fill-opacity=".8"/>
+      <circle cx="86" cy="51" r="3.6" fill="#34D399" fill-opacity=".8"/>
+
+      <!-- URL bar -->
+      <rect x="104" y="42" width="178" height="18" rx="9" fill="#0B1424" fill-opacity=".8" stroke="#22D3EE" stroke-opacity=".25"/>
+      <rect x="113" y="47" width="7" height="5" rx="1.2" stroke="#34D399" stroke-width="1.4"/>
+      <path d="M114.4 47 V45.2 A2.1 2.1 0 0 1 118.6 45.2 V47" stroke="#34D399" stroke-width="1.4" stroke-linecap="round"/>
+      <text x="127" y="54.5" font-family="'DejaVu Sans Mono',monospace" font-size="10" fill="#A5F3FC">https://nas.home</text>
+
+      <!-- lock -->
+      <path d="M153 127 V111 A17 17 0 0 1 187 111 V127" stroke="#67E8F9" stroke-width="6.5" stroke-linecap="round"/>
+      <rect x="143" y="125" width="54" height="42" rx="10" fill="url(#lockFill)"/>
+      <rect x="143" y="125" width="54" height="42" rx="10" stroke="#CFFAFE" stroke-opacity=".55" stroke-width="1.2"/>
+      <circle cx="170" cy="141" r="4.2" fill="#06222E"/>
+      <rect x="167.7" y="141" width="4.6" height="10.5" rx="2.3" fill="#06222E"/>
+
+      <!-- trusted tag -->
+      <g filter="url(#glow)">
+        <rect x="110" y="186" width="120" height="26" rx="13" fill="#34D399" fill-opacity=".12" stroke="#34D399" stroke-opacity=".5"/>
+      </g>
+      <circle cx="126" cy="199" r="3.4" fill="#34D399"/>
+      <text x="136" y="203" font-family="'DejaVu Sans Mono',monospace" font-size="10.5" letter-spacing="1.1" fill="#6EE7B7">TRUSTED TLS</text>
+
+      <!-- *.home tag -->
+      <g>
+        <rect x="234" y="10" width="92" height="26" rx="13" fill="#34D399" fill-opacity=".10" stroke="#34D399" stroke-opacity=".45"/>
+        <circle cx="250" cy="23" r="3.4" fill="#34D399"/>
+        <text x="260" y="27" font-family="'DejaVu Sans Mono',monospace" font-size="11" letter-spacing=".3" fill="#6EE7B7">*.home</text>
+      </g>
+
+      <!-- DNS chain pills -->
+      <g font-family="'Noto Sans Mono','DejaVu Sans Mono',monospace" font-size="10.5" fill="#C7D2E2">
+        <rect x="4" y="274" width="102" height="30" rx="15" fill="#0F1B2E" stroke="#22D3EE" stroke-opacity=".38"/>
+        <circle cx="20" cy="289" r="3.2" fill="#34D399"/>
+        <text x="30" y="293">AdGuard</text>
+
+        <rect x="116" y="274" width="102" height="30" rx="15" fill="#0F1B2E" stroke="#22D3EE" stroke-opacity=".38"/>
+        <circle cx="132" cy="289" r="3.2" fill="#34D399"/>
+        <text x="142" y="293">SmartDNS</text>
+
+        <rect x="228" y="274" width="104" height="30" rx="15" fill="#0F1B2E" stroke="#22D3EE" stroke-opacity=".38"/>
+        <circle cx="244" cy="289" r="3.2" fill="#34D399"/>
+        <text x="254" y="293">PowerDNS</text>
+      </g>
+      <path d="M108 289 H116 M220 289 H228" stroke="#22D3EE" stroke-opacity=".45" stroke-width="1.2" stroke-dasharray="2 3"/>
+    </svg>
+  </div>
+</div>
+</body>
+</html>

@@ -13,7 +13,7 @@
     注意：macvlan 需要 Docker 守护进程能直接看到局域网物理网卡。
     Docker Desktop 默认 NAT 模式不支持 macvlan；请在支持 macvlan 的环境运行
     （Windows 11 22H2+ 的 WSL2 镜像网络 + WSL 内原生 Docker Engine，或 Linux 主机/虚拟机，
-    详见 README「三、安装与配置」）。
+    详见 README 第 3 节「安装与配置」）。
 
 .NOTES
     可选覆盖：在仓库根目录创建 .env（见 .env.example），或使用环境变量，
@@ -305,7 +305,7 @@ function Ensure-MacvlanNetwork {
         Write-Log "创建 macvlan 网络 $($Plan.NetworkName)（parent=$($Plan.Parent) subnet=$($Plan.Subnet) gateway=$($Plan.Gateway)）"
         & docker network create -d macvlan --subnet $Plan.Subnet --gateway $Plan.Gateway --opt "parent=$($Plan.Parent)" $Plan.NetworkName *> $null
         if ($LASTEXITCODE -ne 0) {
-            Fail "创建 macvlan 网络失败：请确认 Docker 守护进程能看到网卡 $($Plan.Parent)（Docker Desktop 默认 NAT 模式不支持 macvlan，详见 README 第三节 Windows 说明），且网段不与现有 docker 网络冲突。"
+            Fail "创建 macvlan 网络失败：请确认 Docker 守护进程能看到网卡 $($Plan.Parent)（Docker Desktop 默认 NAT 模式不支持 macvlan，详见 README 第 3.5 节 Windows 说明），且网段不与现有 docker 网络冲突。"
         }
     }
 }
