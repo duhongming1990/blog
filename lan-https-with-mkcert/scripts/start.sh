@@ -283,7 +283,43 @@ PDNS_ADMIN_SALT='$PDNS_ADMIN_SALT'
 PDNS_API_KEY=${PDNS_API_KEY:-secret}
 ENV
   compose_up "$dir" "power-dns"
+  seed_home_zone "$dir"
   seed_pdns_admin "$dir"
+}
+
+# 确保 PowerDNS 中存在 home 域，并写入/更新内网 DNS 组件记录：
+#   adguard-home.home / smart-dns.home / power-dns.home → 对应 macvlan 容器 IP
+seed_home_zone() {
+  local dir="$1" i ready=0 zones pair name ip
+  for i in $(seq 1 30); do
+    if zones="$( cd "$dir" && docker compose --env-file .env exec -T pdns-mysql-master pdnsutil list-all-zones 2>/dev/null )"; then
+      ready=1
+      break
+    fi
+    sleep 2
+  done
+  if [ "$ready" != "1" ]; then
+    warn "PowerDNS 尚未就绪，跳过 home 域记录初始化"
+    return 0
+  fi
+  if ! printf '%s\n' "$zones" | tr -d '\r' | grep -qx 'home'; then
+    if ( cd "$dir" && docker compose --env-file .env exec -T pdns-mysql-master pdnsutil zone create home ns1.example.com >/dev/null 2>&1 ); then
+      log "已创建 PowerDNS home 域"
+    else
+      warn "创建 PowerDNS home 域失败，请查看 pdns-mysql-master 日志"
+      return 0
+    fi
+  fi
+  for pair in "adguard-home:$ADGUARD_IP" "smart-dns:$SMARTDNS_IP" "power-dns:$PDNS_IP"; do
+    name="${pair%%:*}"; ip="${pair#*:}"
+    if ( cd "$dir" && docker compose --env-file .env exec -T pdns-mysql-master \
+         pdnsutil rrset replace home "$name.home" A 60 "$ip" >/dev/null 2>&1 ); then
+      log "PowerDNS 记录：$name.home A $ip"
+    else
+      warn "写入 PowerDNS 记录 $name.home A $ip 失败，请访问 PowerDNS-Admin 手动添加"
+    fi
+  done
+  ( cd "$dir" && docker compose --env-file .env exec -T pdns-mysql-master pdns_control rediscover >/dev/null 2>&1 ) || true
 }
 
 # 在 powerdnsadmin 数据库中确保存在一个本地 Administrator 账号

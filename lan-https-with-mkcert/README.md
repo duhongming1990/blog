@@ -83,31 +83,21 @@ lan-https-with-mkcert/
    - 网段前缀 `<= /24`：取网段内第一个 `/24` 的 `.250 ~ .254`；
    - 网段前缀 `> /24`：取广播地址前的最后 5 个可用地址。
 
-以本实战环境为例：三台主机的网卡地址分别为 `192.168.192.10/17`、`192.168.192.20/17`、`192.168.192.30/17`，识别到网段均为 `192.168.128.0/17`、网关 `192.168.128.1`，自动分配如下：
+以本实战环境为例：三台主机的网卡地址分别为 `192.168.192.10/17`、`192.168.192.20/17`、`192.168.192.30/17`（线上正在使用，测试不要占用），识别到网段均为 `192.168.128.0/17`、网关 `192.168.128.1`。不覆盖时自动分配为 `192.168.128.250 ~ .254`；本仓库根目录的测试用 `.env`（已被 Git 忽略）将其覆盖为 `192.168.193.x`，当前测试环境配置如下：
 
-| 容器 | 默认 IP | 监听端口 | 用途 |
+| 容器 | 测试 IP | 监听端口 | 用途 |
 | --- | --- | --- | --- |
-| AdGuardHome | `192.168.128.250` | 53/udp,tcp、80/tcp | 局域网 DNS 入口、广告过滤、Web 管理 |
-| SmartDNS | `192.168.128.251` | 53/udp,tcp、80/tcp | 国内外分流、私有域转发、Web UI |
-| PowerDNS（master） | `192.168.128.252` | 53/udp,tcp、80/tcp | `home` 权威域、HTTP API |
-| PowerDNS-Admin | `192.168.128.253` | 80/tcp | PowerDNS Web 管理（容器内 Caddy） |
-| phpMyAdmin | `192.168.128.254` | 80/tcp | 数据库 Web 管理 |
+| AdGuardHome | `192.168.193.10` | 53/udp,tcp、80/tcp | 局域网 DNS 入口、广告过滤、Web 管理 |
+| SmartDNS | `192.168.193.20` | 53/udp,tcp、80/tcp | 国内外分流、私有域转发、Web UI |
+| PowerDNS（master） | `192.168.193.30` | 53/udp,tcp、80/tcp | `home` 权威域、HTTP API |
+| PowerDNS-Admin | `192.168.193.31` | 80/tcp | PowerDNS Web 管理（容器内 Caddy） |
+| phpMyAdmin | `192.168.193.32` | 80/tcp | 数据库 Web 管理 |
 
 渲染规则：
 
 - AdGuardHome 的 `upstream_dns` → `SMARTDNS_IP`；
 - SmartDNS 的 `server __PDNS_IP__ -group power-dns -exclude-default-group` → `PDNS_IP`；
 - PowerDNS 的 `PDNS_webserver_allow_from` → `检测到的网段,172.6.0.0/16`。
-
-**测试环境地址**：线上三台主机的 `192.168.192.10 / .20 / .30` 正在使用，测试时不要占用。本仓库根目录已提供测试用 `.env`（已被 Git 忽略），把三个组件的容器地址改为 `192.168.193.x`，网卡、网段、网关仍自动识别：
-
-| 容器 | 测试 IP |
-| --- | --- |
-| AdGuardHome | `192.168.193.10` |
-| SmartDNS | `192.168.193.20` |
-| PowerDNS（master） | `192.168.193.30` |
-| PowerDNS-Admin | `192.168.193.31` |
-| phpMyAdmin | `192.168.193.32` |
 
 如果自动分配的地址与局域网里已有设备冲突，或默认路由网卡不是要使用的网卡，可在仓库根目录创建 `.env`（已被 Git 忽略）覆盖；测试环境（避开线上 `192.168.192.10/.20/.30`）可使用如下配置：
 
@@ -223,7 +213,7 @@ Windows 脚本与 Linux 脚本的检测、地址分配、配置渲染规则完�
 
 - 服务与地址：权威 DNS `53` 与 Web API `80` 在 `<PDNS_IP>`；PowerDNS-Admin 在 `http://<PDNS_ADMIN_IP>`；phpMyAdmin 在 `http://<PHPMYADMIN_IP>`；
 - 内部网络：`mariadb`、`pdns-mysql-slave`、`pdns-recursor-mysql` 仅在 `172.6.0.0/16` 内部 bridge 通信；PowerDNS 主从同步的 AXFR 仍走内部地址 `172.6.0.20` / `172.6.0.21`；
-- 数据卷：`pdns_mariadb` 保存 PowerDNS 与 PowerDNS-Admin 数据库。沿用旧主机数据时无需迁移数据卷（项目名固定为 `pdns`）；全新部署首次启动后，在 PowerDNS-Admin 中创建管理员、确认 API 地址（默认 `http://pdns:80/`，API Key 默认 `secret`）并创建 `home` 区域与记录；
+- 数据卷：`pdns_mariadb` 保存 PowerDNS 与 PowerDNS-Admin 数据库。沿用旧主机数据时无需迁移数据卷（项目名固定为 `pdns`）；启动脚本会自动创建/补齐 `home` 域以及 `adguard-home.home`、`smart-dns.home`、`power-dns.home` 三条 A 记录（指向当前 `ADGUARD_IP` / `SMARTDNS_IP` / `PDNS_IP`）；其余 `home` 记录可在 PowerDNS-Admin 中维护；
 - 登录方式：PowerDNS-Admin 使用官方镜像 `pschiffe/pdns-admin`，不启用 OIDC，直接在 Web 界面使用本地账号登录。启动脚本会在 `powerdnsadmin` 数据库中确保存在本地 Administrator 账号，默认 `admin` / `changeme`（邮箱 `admin@example.com`，可通过根目录 `.env` 的 `PDNS_ADMIN_USER` / `PDNS_ADMIN_PASSWORD` / `PDNS_ADMIN_EMAIL` 覆盖；若已存在同名用户则保持不变），首次登录后请立即修改；
 - 会话密钥：新版 PowerDNS-Admin（`pschiffe/pdns-admin` 最新镜像）启动时强制要求 `PDNS_ADMIN_SECRET_KEY`（至少 32 字符）和 `PDNS_ADMIN_SALT`（29 字符 bcrypt salt）；启动脚本检测到缺失会自动随机生成并追加到根目录 `.env`，之后每次启动复用同一组值；
 - phpMyAdmin 登录：使用 MariaDB 账号 `root` / `<MYSQL_ROOT_PASSWORD>`（默认为 `my-secret-pw`，可在根目录 `.env` 覆盖）；
@@ -269,15 +259,23 @@ mkcert -CAROOT                                    # 查看 rootCA.pem 所在目�
    ```bash
    # 公网域名：AdGuard → SmartDNS → 公网上游
    dig @192.168.193.10 www.baidu.com +short
-   # 私有域：AdGuard → SmartDNS → PowerDNS
-   dig @192.168.193.10 influxdb.home +short     # 期望 192.168.143.250
-   # 逐级排查
-   dig @192.168.193.20 influxdb.home +short
-   dig @192.168.193.30 influxdb.home +short
+
+   # 私有域（home 域）：启动脚本已自动写入以下三条记录
+   #   adguard-home.home -> 192.168.193.10
+   #   smart-dns.home    -> 192.168.193.20
+   #   power-dns.home    -> 192.168.193.30
+   dig @192.168.193.10 adguard-home.home +short   # 期望 192.168.193.10
+   dig @192.168.193.10 smart-dns.home +short      # 期望 192.168.193.20
+   dig @192.168.193.10 power-dns.home +short      # 期望 192.168.193.30
+
+   # 逐级排查：SmartDNS → PowerDNS
+   dig @192.168.193.20 adguard-home.home +short
+   dig @192.168.193.30 adguard-home.home +short
+
    curl -I http://192.168.193.31                 # PowerDNS-Admin
    ```
 
-   Windows 可用 `Resolve-DnsName influxdb.home -Server 192.168.193.10`。
+   Windows 可用 `Resolve-DnsName adguard-home.home -Server 192.168.193.10`。
 
 macvlan 常见问题：宿主机 ping 不通本机容器 IP 属于正常现象；容器网络不通先确认 `parent` 网卡正确、交换机/路由器未开启端口或客户端隔离、无线网卡是否被 AP 隔离；IP 冲突时在根目录 `.env` 覆盖 `*_IP` 后重新执行脚本；修改网段或模板后用 `--force-render` 重新生成配置。
 

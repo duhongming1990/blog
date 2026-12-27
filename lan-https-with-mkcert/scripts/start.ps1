@@ -460,7 +460,58 @@ function Start-PowerDns {
         "PDNS_API_KEY=$apiKey"
     )
     Start-Compose -Dir $dir -Name 'power-dns'
+    Initialize-HomeZone -Plan $Plan -Dir $dir
     Initialize-PdnsAdminUser -Dir $dir
+}
+
+# 确保 PowerDNS 中存在 home 域，并写入/更新内网 DNS 组件记录：
+#   adguard-home.home / smart-dns.home / power-dns.home → 对应 macvlan 容器 IP
+function Initialize-HomeZone {
+    param(
+        [Parameter(Mandatory = $true)]$Plan,
+        [Parameter(Mandatory = $true)][string]$Dir
+    )
+    Push-Location -LiteralPath $Dir
+    try {
+        $ready = $false
+        $zones = ''
+        for ($i = 0; $i -lt 30; $i++) {
+            $zones = (& docker compose --env-file .env exec -T pdns-mysql-master pdnsutil list-all-zones 2>$null | Out-String)
+            if ($LASTEXITCODE -eq 0) { $ready = $true; break }
+            Start-Sleep -Seconds 2
+        }
+        if (-not $ready) {
+            Write-Warning '[lan-https] PowerDNS 尚未就绪，跳过 home 域记录初始化'
+            return
+        }
+        $zoneExists = (($zones -split "`r?`n") -contains 'home')
+        if (-not $zoneExists) {
+            & docker compose --env-file .env exec -T pdns-mysql-master pdnsutil zone create home ns1.example.com *> $null
+            if ($LASTEXITCODE -ne 0) {
+                Write-Warning '[lan-https] 创建 PowerDNS home 域失败，请查看 pdns-mysql-master 日志'
+                return
+            }
+            Write-Log '已创建 PowerDNS home 域'
+        }
+        $records = @(
+            [pscustomobject]@{ Name = 'adguard-home.home'; Ip = $Plan.AdGuard },
+            [pscustomobject]@{ Name = 'smart-dns.home'; Ip = $Plan.SmartDns },
+            [pscustomobject]@{ Name = 'power-dns.home'; Ip = $Plan.Pdns }
+        )
+        foreach ($r in $records) {
+            & docker compose --env-file .env exec -T pdns-mysql-master pdnsutil rrset replace home $r.Name A 60 $r.Ip *> $null
+            if ($LASTEXITCODE -eq 0) {
+                Write-Log "PowerDNS 记录：$($r.Name) A $($r.Ip)"
+            }
+            else {
+                Write-Warning "[lan-https] 写入 PowerDNS 记录 $($r.Name) A $($r.Ip) 失败，请访问 PowerDNS-Admin 手动添加"
+            }
+        }
+        & docker compose --env-file .env exec -T pdns-mysql-master pdns_control rediscover *> $null
+    }
+    finally {
+        Pop-Location
+    }
 }
 
 # 在 powerdnsadmin 数据库中确保存在一个本地 Administrator 账号
