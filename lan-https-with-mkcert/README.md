@@ -46,6 +46,7 @@ PowerDNS 是开源 DNS 套件，包含 `pdns-server`（权威服务）、`pdns-r
 lan-https-with-mkcert/
 ├── README.md
 ├── .env.example                      # 可选的网络 / IP / 凭据覆盖示例
+├── assets/                           # README 说明截图
 ├── scripts/
 │   ├── start.sh                      # Linux 一键启动（自动识别网段）
 │   └── start.ps1                     # Windows 一键启动（自动识别网段）
@@ -276,6 +277,20 @@ mkcert -CAROOT                                    # 查看 rootCA.pem 所在目�
    ```
 
    Windows 可用 `Resolve-DnsName adguard-home.home -Server 192.168.193.10`。
+
+#### 验证结果截图
+
+1. **AdGuardHome 查询日志**：`adguard-home.home`、`smart-dns.home`、`power-dns.home` 与公网域名 `www.baidu.com` 均正常处理，内网入口工作正常。
+
+   ![AdGuardHome 查询日志](assets/adguardhome-query-log.png)
+
+2. **SmartDNS 查询日志**：私有域 `*.home` 命中 `power-dns` 分组（转发给 PowerDNS），`www.baidu.com` 走 `Default` 分组（公网上游），分流规则生效。
+
+   ![SmartDNS 查询日志](assets/smartdns-query-log.png)
+
+3. **PowerDNS-Admin `home` 域记录**：`adguard-home`、`smart-dns`、`power-dns` 三条 A 记录分别指向 `192.168.193.10`、`192.168.193.20`、`192.168.193.30`，即 macvlan 容器的测试地址。
+
+   ![PowerDNS-Admin home 域记录](assets/powerdns-home-zone.png)
 
 macvlan 常见问题：宿主机 ping 不通本机容器 IP 属于正常现象；容器网络不通先确认 `parent` 网卡正确、交换机/路由器未开启端口或客户端隔离、无线网卡是否被 AP 隔离；IP 冲突时在根目录 `.env` 覆盖 `*_IP` 后重新执行脚本；修改网段或模板后用 `--force-render` 重新生成配置。
 
